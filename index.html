@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CircuitoLab — simulador de circuitos, PCB e firmware</title>
+<meta name="description" content="Simulador elétrico, firmware ESP32/Arduino, rede virtual, PCB com autorouter, Gerber e integração com IA.">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/robot.css">
+<link rel="stylesheet" href="css/extras.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e7490'/%3E%3Cpath d='M18 5 9 18h6l-1 9 9-13h-6z' fill='%23ecfeff'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M13 2 5 14h6l-1 8 8-12h-6l1-8Z" fill="#ecfeff"/></svg></span>
+      CircuitoLab <small>simulador + PCB</small>
+    </div>
+    <div class="proj">
+      <input id="projName" value="Blink ESP32" spellcheck="false" aria-label="Nome do projeto">
+      <span class="board-tag" id="boardInfo">90 × 60 mm</span>
+      <span class="accel-tag" id="accelTag" title="Aceleração do solver">JS</span>
+    </div>
+    <div class="mode-switch" id="modeSwitch" title="Modo de trabalho">
+      <button type="button" data-mode="simplified" class="on" title="Modo simplificado: só o robô, com código Wi-Fi e página de controle já prontos"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg><span>Simplificado</span></button>
+      <button type="button" data-mode="robot" title="Modo completo: circuito, PCB, firmware e robô, com todas as abas"><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M9 18v3M15 18v3"/></svg><span>Completo</span></button>
+    </div>
+    <div class="top-actions">
+      <button class="btn go" id="btnRun"><span class="status-dot" id="statusDot"></span><span class="lbl">Executar</span></button>
+      <button class="icon-btn" id="btnStop" title="Parar simulação (Esc)">
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+      <select class="input select" id="speedSel" style="width:74px" title="Velocidade do tempo virtual">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+      <span class="sep"></span>
+      <button class="icon-btn" id="btnNew" title="Novo projeto vazio">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button class="btn primary" id="btnExamples" title="Exemplos prontos (circuito + firmware + robô)">
+        <svg viewBox="0 0 24 24"><path d="M4 6h7v6H4zM13 6h7v6h-7zM4 14h16v5H4z"/></svg>Exemplos
+      </button>
+      <button class="icon-btn" id="btnAI" title="IA multi-provedor">
+        <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M19.8 7.5l-2.6 1.5M6.8 15l-2.6 1.5"/><circle cx="12" cy="12" r="3.4"/></svg>
+      </button>
+      <span class="sep"></span>
+      <button class="icon-btn" id="btnSave" title="Salvar projeto .json">
+        <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
+      </button>
+      <button class="icon-btn" id="btnOpen" title="Abrir projeto .json">
+        <svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7v12"/></svg>
+      </button>
+      <button class="icon-btn" id="btnCloud" title="Projetos na nuvem: circuito, PCB, código e robôs">
+        <svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.8A5.5 5.5 0 0 1 17.3 9a4.5 4.5 0 0 1 .2 9H7Z"/></svg>
+      </button>
+      <span class="sep"></span>
+      <button class="icon-btn account-chip" id="btnAccount" title="Entrar ou criar conta">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg><span>entrar</span>
+      </button>
+      <button class="icon-btn" id="btnFull" title="Tela cheia (F11 ou este botão)">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      </button>
+      <details class="top-more" id="topMore">
+        <summary class="icon-btn" title="Mais ações: salvar, abrir, nuvem e tela cheia" aria-label="Mais ações">
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+        </summary>
+        <div class="top-more-menu">
+          <button type="button" class="only-narrow" data-proxy="btnSave"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Salvar projeto<span class="k">Ctrl+S</span></button>
+          <button type="button" class="only-narrow" data-proxy="btnOpen"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>Abrir projeto</button>
+          <button type="button" data-proxy="btnCloud"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-7.8A5.5 5.5 0 0 1 17.3 9a4.5 4.5 0 0 1 .2 9H7Z"/></svg>Projetos na nuvem</button>
+          <button type="button" data-proxy="btnFull"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Tela cheia</button>
+        </div>
+      </details>
+      <span class="mode-tag" id="modeTag" hidden></span>
+      <input type="file" id="fileOpen" accept=".json,.clproj,.txt" hidden>
+    </div>
+  </header>
+
+  <main>
+    <aside class="palette">
+      <div class="palette-head">
+        <div class="search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="paletteSearch" placeholder="Buscar componente (BME280, relé...)" spellcheck="false" aria-label="Buscar componente">
+        </div>
+        <button class="btn small ghost catalog-open" id="btnCatalog" title="Lista completa com fornecedores e protocolos">Catálogo e fornecedores</button>
+      </div>
+      <div class="palette-list" id="paletteCats"></div>
+      <div class="palette-foot">
+        Clique para adicionar no primeiro espaço livre. <b>R</b> gira, <b>Del</b> remove, arraste para mover.
+        <span id="partCount"></span>
+      </div>
+      <div class="palette-resizer" id="paletteResizer" title="Arraste para redimensionar a paleta (duplo clique restaura)"></div>
+    </aside>
+
+    <section class="workspace">
+      <nav class="tabs">
+        <button class="tabbtn on" data-tab="circuit">Circuito</button>
+        <button class="tabbtn" data-tab="pcb">PCB</button>
+        <button class="tabbtn" data-tab="robot">Robô</button>
+        <button class="tabbtn" data-tab="firmware">Firmware</button>
+        <button class="tabbtn" data-tab="network">Rede</button>
+        <button class="tabbtn" data-tab="web">Web View</button>
+        <button class="tabbtn" data-tab="fab">Fabricação</button>
+        <button class="tabbtn" data-tab="data">Dados</button>
+        <span class="spacer"></span>
+        <span class="tabmeta" id="tabMeta"></span>
+      </nav>
+
+      <div class="panel on" id="panel-circuit">
+        <div class="canvas-wrap">
+          <canvas id="circuitCanvas"></canvas>
+          <div class="fault-dock" id="faultDock" hidden></div>
+          <div class="part-control" id="partControl" hidden></div>
+
+          <div class="scope-dock" id="scopeDock" hidden>
+            <div class="dock-head">
+              <b>Osciloscópio</b>
+              <span id="scopeDockInfo">—</span>
+              <span class="dock-spacer"></span>
+              <button class="icon-btn" id="scopePause" title="Pausar/continuar as amostras">❚❚</button>
+              <button class="icon-btn" id="scopeClear" title="Limpar as amostras">limpar</button>
+              <button class="icon-btn" id="scopeClose" title="Fechar osciloscópio">×</button>
+            </div>
+            <canvas id="scopeDockCanvas"></canvas>
+            <div class="dock-chips" id="scopeDockChips"></div>
+            <div class="dock-add">
+              <select class="select" id="scopeAddV" title="Adicionar tensão de uma rede"><option value="">+ tensão (rede)…</option></select>
+              <select class="select" id="scopeAddI" title="Adicionar corrente de um componente"><option value="">+ corrente (componente)…</option></select>
+            </div>
+          </div>
+
+          <div class="web-dock" id="webDock" hidden>
+            <div class="dock-head">
+              <b>Web View ao vivo</b>
+              <span id="webDockStatus">aguardando servidor…</span>
+              <span class="dock-spacer"></span>
+              <button class="icon-btn" id="webDockReset" title="Reencaixar no canto da tela"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5"/></svg></button>
+              <button class="icon-btn" id="webDockReload" title="Recarregar página do ESP32">↻</button>
+              <button class="icon-btn" id="webDockTab" title="Abrir na aba Web View">↗</button>
+              <button class="icon-btn" id="webDockClose" title="Fechar Web View">×</button>
+            </div>
+            <iframe id="webDockFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Interface web do ESP32 ao lado do circuito"></iframe>
+            <span class="dock-grip" id="webDockGrip" title="Arraste para redimensionar"></span>
+          </div>
+
+          <div class="toolbar tl">
+            <button class="icon-btn" id="cvZoomOut" title="Diminuir zoom">
+              <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/></svg>
+            </button>
+            <button class="icon-btn" id="cvZoomIn" title="Aumentar zoom">
+              <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6M10.5 7.5v6"/></svg>
+            </button>
+            <button class="icon-btn" id="cvFit" title="Encaixar todo o circuito na tela">
+              <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+            </button>
+            <button class="icon-btn" id="btnPan" title="Mover a câmera: arraste com este botão ou use o botão do meio do mouse">
+              <svg viewBox="0 0 24 24"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v5.5M14 10.5V6a1.5 1.5 0 0 1 3 0v5M17 11V8.5a1.5 1.5 0 0 1 3 0V14c0 4-2.2 6-6 6h-1.5c-2 0-3.4-.9-4.6-2.6L4.6 13a1.5 1.5 0 0 1 2.3-1.9L9.5 14"/></svg>
+            </button>
+            <span class="divider"></span>
+            <button class="icon-btn on" id="btnGrid" title="Mostrar/ocultar grade">
+              <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16"/></svg>
+            </button>
+            <button class="icon-btn on" id="btnLabels" title="Mostrar/ocultar rótulos das redes">
+              <svg viewBox="0 0 24 24"><path d="M4 18 9 6M7 13h5M14 18l3-7 3 7M15 15.5h4"/></svg>
+            </button>
+            <button class="icon-btn" id="btnWire" title="Modo fio: clique em dois pinos para conectar">
+              <svg viewBox="0 0 24 24"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg>
+            </button>
+            <button class="icon-btn" id="btnGndTool" title="Inserir símbolo de GND: clique no esquema para criar um terra e ligue os pinos nele pelo modo fio">
+              <svg viewBox="0 0 24 24"><path d="M12 3v9M6 12h12M8.5 15.5h7M10.5 19h3"/></svg>
+            </button>
+            <button class="icon-btn" id="btnLabelTool" title="Inserir etiqueta de rede (VCC, SDA, 5V...): duas etiquetas com o mesmo nome ficam ligadas sem fio entre elas">
+              <svg viewBox="0 0 24 24"><path d="M4 6h10l6 6-6 6H4z"/><circle cx="8.5" cy="12" r="1.3"/></svg>
+            </button>
+            <span class="divider"></span>
+            <button class="icon-btn" id="btnRotate" title="Girar componente selecionado 90° (R)">
+              <svg viewBox="0 0 24 24"><path d="M20 8a8 8 0 1 0 1 6"/><path d="M20 3v5h-5"/></svg>
+            </button>
+            <button class="icon-btn" id="btnPlaceRot" title="Rotação dos próximos componentes colocados (Shift+R)">
+              <svg viewBox="0 0 24 24"><path d="M20 8a8 8 0 1 0 1 6"/><path d="M20 3v5h-5"/><text x="12" y="15" text-anchor="middle" font-size="7" stroke="none" fill="currentColor" id="placeRotTxt">0°</text></svg>
+            </button>
+            <button class="icon-btn" id="btnOrganize" title="Organizar e girar os componentes para caber melhor (O)">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>
+            </button>
+            <button class="icon-btn" id="btnDelete" title="Remover componente (Del)">
+              <svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>
+            </button>
+          </div>
+          <div class="toolbar tr">
+            <button class="icon-btn" id="btnTheme" title="Alternar tema claro/escuro do esquema">
+              <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnScope" title="Osciloscópio de tensões e correntes">
+              <svg viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 2.5-7 2 4H21"/></svg>
+            </button>
+            <button class="icon-btn" id="btnWebDock" title="Abrir o Web View ao lado do circuito">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>
+            </button>
+            <button class="icon-btn" id="btnSolve" title="Recalcular a simulação">
+              <svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6l1-8z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnResetView" title="Recentralizar a visualização">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+            </button>
+          </div>
+          <div class="hint" id="wireHint">Clique em <b>fio</b> e depois em dois pinos para criar/juntar uma rede. <b>GND</b> insere um terra no esquema; <b>etiqueta</b> liga redes pelo nome (duas com o mesmo nome ficam ligadas). Arraste componentes para mover.</div>
+          <div class="mini-info" id="circuitInfo"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-pcb">
+        <div class="canvas-wrap">
+          <canvas id="pcbCanvas"></canvas>
+          <div class="toolbar tl">
+            <button class="btn small primary" id="btnRoute" title="Autorrotear todas as redes (A)">
+              <svg viewBox="0 0 24 24"><path d="M4 6h6l4 6 6-6M4 18h6l4-6"/><circle cx="4" cy="6" r="1.6"/><circle cx="20" cy="6" r="1.6"/><circle cx="4" cy="18" r="1.6"/></svg><span class="pcb-lbl">Autorrotear</span></button>
+            <button class="btn small" id="btnAutoPlace" title="Organizar e girar componentes para fechar todas as conexões (O)">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span class="pcb-lbl">Organizar</span></button>
+            <button class="btn small" id="btnDrc" title="Verificação de regras de projeto (D)">
+              <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6l-8-3z"/><path d="m8.5 12 2.4 2.4L15.8 9.5"/></svg><span class="pcb-lbl">DRC</span></button>
+            <button class="icon-btn" id="pcbPan" title="Mover a câmera: arraste com este botão ou use o botão do meio do mouse">
+              <svg viewBox="0 0 24 24"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v5.5M14 10.5V6a1.5 1.5 0 0 1 3 0v5M17 11V8.5a1.5 1.5 0 0 1 3 0V14c0 4-2.2 6-6 6h-1.5c-2 0-3.4-.9-4.6-2.6L4.6 13a1.5 1.5 0 0 1 2.3-1.9L9.5 14"/></svg>
+            </button>
+            <span class="divider"></span>
+            <select class="select pcb-mode" id="pcbMode" title="Modo de fabricação da placa">
+              <option value="dupla">2 faces</option>
+              <option value="simples">1 face</option>
+              <option value="acido">Ácido (fios únicos)</option>
+              <option value="jumper">Jumpers (laser + GND)</option>
+              <option value="laser">Gravado a laser (GND total)</option>
+            </select>
+            <span class="divider"></span>
+            <button class="icon-btn" id="pcbRotate" title="Girar componente 90° (R)">
+              <svg viewBox="0 0 24 24"><path d="M20 8a8 8 0 1 0 1 6"/><path d="M20 3v5h-5"/></svg>
+            </button>
+            <button class="icon-btn" id="pcbRemove" title="Remover componente (Del)">
+              <svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>
+            </button>
+            <span class="divider"></span>
+            <button class="icon-btn on" id="pcbTop" title="Mostrar camada superior (T)">
+              <svg viewBox="0 0 24 24"><path d="M12 3 21 8l-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>
+            </button>
+            <button class="icon-btn on" id="pcbBottom" title="Mostrar camada inferior (B)">
+              <svg viewBox="0 0 24 24"><path d="M12 21 3 16l9-5 9 5-9 5z"/><path d="m3 11 9-5 9 5"/></svg>
+            </button>
+            <button class="icon-btn on" id="pcbRats" title="Mostrar/ocultar ratsnest">
+              <svg viewBox="0 0 24 24"><path d="M4 5h5v5H4zM15 14h5v5h-5zM9 7.5h3.5a2 2 0 0 1 2 2V14"/><path d="M13 12l1.5 2 2-2"/></svg>
+            </button>
+            <select class="select pcb-mode" id="pcbShow" title="Modo de exibição da placa: tracejado mostra onde cada componente está ligado">
+              <option value="all">Trilhas + conexões</option>
+              <option value="nets">Só conexões (tracejado)</option>
+              <option value="traces">Só trilhas</option>
+            </select>
+            <button class="icon-btn on" id="pcbPour" title="Plano de GND">
+              <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM7 18v3M17 18v3M7 21h10"/><path d="M8 10h8M8 13h8" opacity=".55"/></svg>
+            </button>
+          </div>
+          <div class="toolbar tl2">
+            <span class="tool-label">Trilhas</span>
+            <button class="icon-btn on" id="pcbToolSel" title="Selecionar / mover componentes (S)">
+              <svg viewBox="0 0 24 24"><path d="m5 3 14 9-6 1.5L10 20 5 3z"/></svg>
+            </button>
+            <button class="icon-btn" id="pcbToolMove" title="Arrastar trecho de trilha (M)">
+              <svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>
+            </button>
+            <button class="icon-btn" id="pcbToolVert" title="Mover vértice da trilha (V)">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m12 3 3 3h-6l3-3zM12 21l3-3h-6l3 3zM3 12l3-3v6l-3-3zM21 12l-3-3v6l3-3z"/></svg>
+            </button>
+            <button class="icon-btn" id="pcbToolAdd" title="Adicionar vértice (+)">
+              <svg viewBox="0 0 24 24"><circle cx="10" cy="14" r="2.5"/><path d="M16 6v8M12 10h8"/></svg>
+            </button>
+            <button class="icon-btn" id="pcbToolDelv" title="Remover vértice (−)">
+              <svg viewBox="0 0 24 24"><circle cx="10" cy="14" r="2.5"/><path d="M12 10h8"/></svg>
+            </button>
+            <button class="icon-btn" id="pcbToolDraw" title="Desenhar nova trilha (N)">
+              <svg viewBox="0 0 24 24"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M9 15h6v-6" opacity=".55"/></svg>
+            </button>
+            <button class="icon-btn" id="pcbToolErase" title="Apagar trecho de trilha (X)">
+              <svg viewBox="0 0 24 24"><path d="M4 18 12 6l8 8-6 6H8l-4-2z"/><path d="m8 12 6 6"/></svg>
+            </button>
+            <span class="divider"></span>
+            <button class="icon-btn" id="pcbUndo" title="Desfazer edição (Ctrl+Z)">
+              <svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/></svg>
+            </button>
+          </div>
+          <div class="hint" id="pcbHint">Arraste componentes para mover · <b>R</b> gira · <b>Del</b> remove · <b>setas</b> ajustam 1 mm (Shift = 0,1 mm) · <b>A</b> autorroteia · <b>D</b> DRC · botão direito arrasta a placa.</div>
+          <div class="mini-info" id="pcbInfo">Sem roteamento — clique em Autorrotear.</div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-robot">
+        <div class="robo-wrap">
+          <aside class="robo-side">
+            <div class="robo-side-head"><b>Robôs</b><span id="roboCount">0</span></div>
+            <div id="roboList" class="robo-list"></div>
+            <div class="robo-actions">
+              <button class="btn small primary" id="roboAdd" title="Adicionar outro robô à mesma sala">+ robô</button>
+              <button class="btn small" id="roboBuild" title="Montar robô escolhendo o circuito salvo">montar</button>
+              <button class="btn small" id="roboDel" title="Remover o robô selecionado">remover</button>
+            </div>
+            <p class="robo-simple-hint">Modo simplificado: um robô, sem placa. O código Wi-Fi e a página de controle já vêm prontos — edite à direita e compile.</p>
+            <div class="robo-cfg" id="roboCfg"></div>
+          </aside>
+
+          <section class="robo-stage">
+            <div class="robo-bar">
+              <select class="select" id="roboArena" title="Arena / pista / ringue">
+                <option value="free">Arena livre</option>
+                <option value="line" selected>Pista de linha</option>
+                <option value="cross">Cruzamento (8)</option>
+                <option value="maze">Labirinto</option>
+                <option value="sumo">Ringue de sumô</option>
+                <option value="colors">Tapetes de cor</option>
+                <option value="manual">Sala vazia (construir)</option>
+              </select>
+              <button class="btn small primary" id="roboRun">Iniciar</button>
+              <button class="btn small" id="roboStep" title="Avança um quadro da física">passo</button>
+              <button class="btn small" id="roboReset" title="Volta os robôs às posições iniciais">reiniciar</button>
+              <span class="divider"></span>
+              <button class="btn small" id="roboToolWall" title="Arraste no chão para desenhar uma parede">parede</button>
+              <button class="btn small" id="roboToolLine" title="Arraste no chão para desenhar uma linha/caminho">linha</button>
+              <button class="btn small" id="roboToolErase" title="Clique perto de uma parede ou linha para apagar">apagar</button>
+              <button class="btn small" id="roboToolSensor" title="Prender um sensor da placa do circuito em qualquer ponto do robô em 3D">sensor</button>
+              <button class="btn small" id="roboClearBuild" title="Apagar todas as paredes e linhas construídas">limpar</button>
+              <span class="divider"></span>
+              <label class="robo-light" title="Luz do ambiente: afeta o LDR e a placa solar">☀ <input type="range" id="roboLight" min="0" max="100" value="100"></label>
+              <button class="btn small" id="roboPlaceHuman" title="Coloque/mova um humano na sala: o PIR detecta o corpo">humano</button>
+              <button class="btn small ghost" id="roboDelHuman" title="Remover o humano da sala" hidden>× humano</button>
+              <button class="btn small" id="roboCam" title="Recentralizar a câmera 3D">câmera</button>
+              <button class="btn small" id="roboCamUnder" title="Ver a placa por baixo (role para aproximar)">por baixo</button>
+              <button class="btn small" id="roboCamTop" title="Ver a placa por cima">topo</button>
+              <button class="btn small" id="roboCamFocus" title="Aproximar a câmera no robô selecionado (duplo clique também aproxima)">focar</button>
+              <span id="roboStatus" class="robo-stage-status">—</span>
+            </div>
+            <div class="robo-canvas-wrap">
+              <canvas id="roboCanvas"></canvas>
+              <div class="robo-hud" id="roboHud"></div>
+              <div class="robo-cam-hint" id="roboCamHint" hidden>Clique no chão para posicionar</div>
+              <div class="robo-overlay-tabs">
+                <button data-rdock="scope" class="on">Osciloscópio</button>
+                <button data-rdock="serial">Serial</button>
+                <button data-rdock="web">Web</button>
+                <button data-rdock="wifi">Wi-Fi</button>
+                <button data-rdock="board">Placa 3D</button>
+                <button data-rdock="control">Controle</button>
+                <button data-rdock="ir">Controle IR</button>
+                <button data-rdock="songs">Música</button>
+              </div>
+
+              <div class="robo-dock" id="roboDockScope">
+                <div class="robo-dock-bar">
+                  <b>Osciloscópio</b>
+                  <select id="scopeRobot" class="select" title="Escolha qual robô está sendo medido"></select>
+                  <select id="scopeChannel" class="select" title="Adicionar um sinal para medir (até 8)"></select>
+                  <span id="scopeReadout" class="robo-readout">—</span>
+                  <span style="flex:1"></span>
+                  <button class="btn small ghost" id="scopeClear" title="Remover todos os sinais do osciloscópio">limpar</button>
+                  <button class="btn small ghost" id="scopeHold" title="Congelar a tela para olhar com calma">segurar</button>
+                </div>
+                <div class="robo-scope-chips" id="scopeChips" title="Clique em um sinal para removê-lo; o × remove só ele"></div>
+                <canvas id="roboScopeCanvas"></canvas>
+              </div>
+
+              <div class="robo-dock" id="roboDockSerial" hidden>
+                <div class="robo-dock-bar">
+                  <b>Serial</b>
+                  <span class="robo-muted">saída do programa do robô selecionado</span>
+                  <span style="flex:1"></span>
+                  <button class="btn small ghost" id="roboSerialClear">limpar</button>
+                </div>
+                <div class="robo-serial" id="roboSerial"></div>
+                <div class="robo-serial-in">
+                  <input class="input" id="roboSerialIn" placeholder="enviar linha para o robô…" spellcheck="false">
+                  <button class="btn small primary" id="roboSerialSend">enviar</button>
+                </div>
+              </div>
+
+              <div class="robo-dock" id="roboDockWeb" hidden>
+                <div id="roboWebPages" class="robo-web-wrap"></div>
+              </div>
+
+              <div class="robo-dock" id="roboDockWifi" hidden>
+                <form class="robo-wifi-form" id="roboWifiForm">
+                  <b>Rede Wi-Fi simulada</b>
+                  <input class="input" id="roboWifiSsid" value="" placeholder="SSID da nova rede" spellcheck="false">
+                  <input class="input" id="roboWifiPass" value="12345678" placeholder="senha" spellcheck="false">
+                  <button class="btn small" type="submit">criar rede</button>
+                  <button class="btn small primary" type="button" id="roboWifiJoin">conectar robôs</button>
+                </form>
+                <div id="roboWifiList" class="robo-wifi-list"></div>
+              </div>
+
+              <div class="robo-dock" id="roboDockControl" hidden>
+                <div class="robo-dock-bar">
+                  <b>Tela de controle</b>
+                  <span id="roboControlLink" class="robo-muted"></span>
+                  <span class="robo-muted">arraste os botões · segure para acionar · clique para editar</span>
+                  <span style="flex:1"></span>
+                  <button class="btn small" id="roboControlAdd" title="Adicionar um botão livre">+ botão</button>
+                  <button class="btn small ghost" id="roboControlAuto" title="Ler botões, sensores e eixos do circuito aberto">detectar do circuito</button>
+                  <button class="btn small ghost" id="roboControlReset" title="Voltar o layout padrão">padrão</button>
+                </div>
+                <div id="roboControlWarn" class="robo-control-warn" hidden></div>
+                <div class="robo-control-body">
+                  <div id="roboControlStage" class="robo-control-stage"></div>
+                  <div id="roboControlInspector" class="robo-control-inspector"></div>
+                </div>
+              </div>
+
+              <div class="robo-dock" id="roboDockBoard" hidden>
+                <div id="roboBoardPanel" class="robo-board"></div>
+              </div>
+
+              <div class="robo-dock" id="roboDockIr" hidden>
+                <div class="robo-ir">
+                  <div class="robo-ir-info">
+                    <b>Controle remoto IR</b>
+                    <span class="robo-muted">NEC 38 kHz — os robôs com VS1838B decodificam o código.</span>
+                    <div id="roboIrLast" class="robo-readout">nenhum comando</div>
+                  </div>
+                  <div class="robo-ir-pad" id="roboIrPad">
+                    <button data-ir="POWER" class="ir-red">⏻</button>
+                    <button data-ir="VOLUP">VOL+</button>
+                    <button data-ir="MUTE">mudo</button>
+                    <button data-ir="UP">▲</button>
+                    <button data-ir="OK" class="ir-ok">OK</button>
+                    <button data-ir="VOLDOWN">VOL−</button>
+                    <button data-ir="LEFT">◀</button>
+                    <button data-ir="DOWN">▼</button>
+                    <button data-ir="RIGHT">▶</button>
+                    <button data-ir="1">1</button><button data-ir="2">2</button><button data-ir="3">3</button>
+                    <button data-ir="4">4</button><button data-ir="5">5</button><button data-ir="6">6</button>
+                    <button data-ir="7">7</button><button data-ir="8">8</button><button data-ir="9">9</button>
+                    <button data-ir="PLAY">▶︎</button><button data-ir="0">0</button><button data-ir="STOP">■</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="robo-dock" id="roboDockSongs" hidden>
+                <div id="roboSongs" class="robo-songs"></div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="robo-code">
+            <div class="robo-code-head">
+              <b>Programa</b>
+              <span id="roboCodeName">—</span>
+              <select class="select" id="roboExample" title="Carregar um exemplo de programa">
+                <option value="">exemplo…</option>
+                <option value="Seguidor de linha">Seguidor de linha</option>
+                <option value="Desviar de obstáculos">Desviar de obstáculos</option>
+                <option value="Sumô">Sumô</option>
+                <option value="Dança (LED + música)">Dança (LED + música)</option>
+                <option value="Caça com IR">Caça com IR</option>
+                <option value="Wi-Fi entre robôs">Wi-Fi entre robôs</option>
+              </select>
+              <button class="btn small primary" id="roboCompile">Compilar e rodar</button>
+            </div>
+            <div class="robo-status" id="roboCompileStatus">—</div>
+            <div class="code-area robo-code-area">
+              <pre class="line-nums" id="roboLineNums">1</pre>
+              <textarea id="roboCode" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+            </div>
+            <div class="robo-diag" id="roboDiag" hidden></div>
+            <div class="robo-code-foot">
+              <span class="robo-muted">Pinos UNO: ENA D5 · IN1 D7 · IN2 D8 · ENB D6 · IN3 D9 · IN4 D10 · IR D2 · buzzer D3 · TRIG D12 · ECHO D13 · linha A0/A1/A2 · LDR A3 · PIR A4 · bateria A5</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-web">
+        <div class="web-wrap">
+          <div class="web-bar">
+            <button class="btn small ghost web-nav" id="webBack" title="Voltar">←</button>
+            <button class="btn small ghost web-nav" id="webFwd" title="Avançar">→</button>
+            <button class="btn small ghost web-nav" id="webReload" title="Recarregar a página">↻</button>
+            <input class="input" id="webUrl" value="http://192.168.4.100/" spellcheck="false" aria-label="Endereço da página servida pelo ESP32">
+            <button class="btn small primary" id="webGo">Abrir</button>
+            <select class="input select" id="webSize" style="width:105px" title="Tamanho do dispositivo">
+              <option value="desktop">Desktop</option>
+              <option value="tablet">Tablet</option>
+              <option value="mobile">Celular</option>
+            </select>
+            <span id="webStatus">aguardando servidor…</span>
+          </div>
+          <div class="web-main">
+            <div class="web-stage">
+              <div class="web-device" id="webDeviceWrap">
+                <iframe id="webFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Página HTML/CSS/JS servida pelo ESP32"></iframe>
+              </div>
+            </div>
+            <aside class="web-console">
+              <h3><span>Console da página</span><button class="btn small ghost" id="webClear" style="padding:2px 6px;font-size:10px">limpar</button></h3>
+              <div class="log" id="webConsole"></div>
+              <div class="web-quick" id="webQuick"></div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-firmware">
+        <div class="fw-wrap">
+          <div class="fw-bar">
+            <label style="color:var(--muted);font-size:11px">MCU</label>
+            <select class="input select" id="nodeSel"></select>
+            <button class="btn small primary" id="btnCompile">Compilar e reiniciar</button>
+            <button class="btn small" id="btnLibs" title="Gerenciador de bibliotecas Arduino (instala o include no sketch)">bibliotecas</button>
+            <span id="compileStatus" class="compile-ok">—</span>
+            <span style="flex:1"></span>
+            <span style="color:var(--dim);font-size:10.5px" id="fwHint">delay() vira pausa cooperativa; chamadas viram geradores.</span>
+          </div>
+          <div class="code-area">
+            <pre class="line-nums" id="lineNums">1</pre>
+            <textarea id="codeEditor" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          </div>
+          <div class="compile-diag" id="compileDiag" style="display:none"></div>
+          <div class="fw-libs" id="fwLibs" hidden>
+            <div class="fw-libs-head">
+              <b>Bibliotecas</b>
+              <input class="input" id="fwLibSearch" placeholder="buscar biblioteca, sensor ou tag…" spellcheck="false">
+              <label class="fw-lib-only"><input type="checkbox" id="fwLibInstalledOnly"> só instaladas</label>
+              <a class="fw-lib-official" href="https://www.arduino.cc/reference/en/libraries/" target="_blank" rel="noopener">lista oficial Arduino ↗</a>
+              <button class="btn small ghost" id="fwLibsClose" title="Fechar">×</button>
+            </div>
+            <div class="fw-libs-hint">Instalar adiciona o <code>#include</code> no programa. As bibliotecas com <b>JS</b> rodam no simulador com a mesma API da versão C++; as demais ficam registradas para gravar na placa real.</div>
+            <div class="fw-libs-list" id="fwLibsList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-network">
+        <div class="net-grid">
+          <div class="card" style="grid-row: span 2; display:flex; flex-direction:column; min-height:0">
+            <h3>Roteador virtual e dispositivos</h3>
+            <div id="netTopology" style="overflow:auto; max-height:260px"></div>
+            <h3 style="margin-top:12px">Pacotes de rádio</h3>
+            <div id="radioLog" style="overflow:auto; max-height:180px; font-family:var(--mono)"></div>
+          </div>
+          <div class="card">
+            <h3>Navegador simulado</h3>
+            <div class="browser-bar">
+              <input class="input" id="netUrl" value="http://192.168.4.100/" spellcheck="false">
+              <button class="btn small primary" id="btnHttpGo">Abrir</button>
+            </div>
+            <iframe id="browserFrame" sandbox="allow-scripts allow-forms allow-modals" title="Página servida pelo firmware"></iframe>
+            <div class="row-btns">
+              <button class="btn small ghost" data-url="http://192.168.4.100/">/</button>
+              <button class="btn small ghost" data-url="http://192.168.4.100/led?state=1">/led?state=1</button>
+            </div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;min-height:0">
+            <h3>Eventos de rede</h3>
+            <div id="netEvents" style="overflow:auto; max-height:260px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-fab">
+        <div class="fab-grid">
+          <div style="display:flex;flex-direction:column;gap:10px;min-height:0">
+            <button class="btn primary" id="btnFab">Gerar fabricação (Gerber + ZIP)</button>
+            <button class="btn go" id="btnPrint">Imprimir 1:1</button>
+            <div class="fab-stats" id="fabStats">
+              <div class="stat"><b>—</b><span>Redes</span></div>
+              <div class="stat"><b>—</b><span>Vias</span></div>
+              <div class="stat"><b>—</b><span>DRC</span></div>
+            </div>
+            <div class="card" style="flex:1;min-height:0;overflow:auto">
+              <h3>Arquivos industriais</h3>
+              <div class="fab-files" id="fabFiles"><span style="color:var(--dim);font-size:11px">Gere a fabricação para ver Gerber RS-274X, Excellon, BOM e PnP.</span></div>
+            </div>
+            <div id="fabBom" style="overflow:auto;max-height:220px"></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;min-height:0">
+            <h3>Pré-visualização 1:1 (SVG em milímetros)</h3>
+            <div class="fab-preview" id="fabPreview"><span style="color:var(--dim)">Sem arquivos gerados.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-data">
+        <div class="data-wrap">
+          <div class="card">
+            <h3>Osciloscópio (tensão nas redes)</h3>
+            <div class="probe-chips" id="probeChips"></div>
+            <div class="scope-box"><canvas id="scopeCanvas"></canvas><canvas id="scopeGpu"></canvas></div>
+            <div class="scope-legend" id="scopeLegend"></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;min-height:0">
+            <h3>Telemetria elétrica</h3>
+            <div style="overflow:auto;max-height:300px">
+              <table class="telemetry"><thead><tr><th>Ref</th><th>Tipo</th><th>V</th><th>I</th><th>P</th><th>Estado</th></tr></thead><tbody id="telemetryBody"></tbody></table>
+            </div>
+            <h3 style="margin-top:12px">Arquivos no microSD / SPIFFS</h3>
+            <div id="sdFiles" style="font-family:var(--mono);font-size:10.5px;color:var(--muted);overflow:auto;max-height:120px"></div>
+          </div>
+          <div class="card" style="grid-column:1/-1;display:flex;flex-direction:column;min-height:0">
+            <h3>Console serial (todos os MCUs) <button class="btn small ghost" id="btnClearSerial" style="margin-left:auto">limpar</button></h3>
+            <div class="serial" id="serialOut"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="side-tabs">
+        <button class="sidebtn on" data-side="props">Propriedades</button>
+        <button class="sidebtn" data-side="data">Ambiente</button>
+        <button class="sidebtn" data-side="log">Problemas</button>
+      </div>
+      <div class="side-panel on" id="side-props"></div>
+      <div class="side-panel" id="side-data"></div>
+      <div class="side-panel" id="side-log"></div>
+    </aside>
+  </main>
+
+  <footer>
+    <span class="msg" id="statusMsg">Pronto.</span>
+    <span id="statusStats">—</span>
+    <span id="fps">0 fps</span>
+  </footer>
+</div>
+
+<dialog id="dlgCatalog">
+  <div class="dlg-head">
+    <h2>Catálogo comercial</h2>
+    <span class="sub" id="catalogCount">—</span>
+    <button class="btn ghost x" data-close>fechar</button>
+  </div>
+  <div class="dlg-body">
+    <div class="cat-filters">
+      <input class="input" id="catalogSearch" placeholder="Buscar nome, ID, fornecedor, protocolo, sensor..." spellcheck="false">
+      <select class="input select" id="catalogProto"><option value="">Todos os protocolos</option></select>
+      <select class="input select" id="catalogCat"><option value="">Todas as categorias</option></select>
+    </div>
+    <div class="cat-vendors" id="catalogVendors"></div>
+    <div class="cat-table-wrap">
+      <table class="cat-table">
+        <thead><tr><th>ID / componente</th><th>Fornecedor</th><th>Categoria</th><th>Pacote / medidas</th><th>Protocolo</th><th>Pinos</th><th></th></tr></thead>
+        <tbody id="catalogRows"></tbody>
+      </table>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgExamples">
+  <div class="dlg-head">
+    <h2>Exemplos prontos</h2>
+    <span class="sub">circuito + firmware + ambiente</span>
+    <button class="btn ghost x" data-close>fechar</button>
+  </div>
+  <div class="dlg-body"><div class="examples-grid" id="examplesGrid"></div></div>
+</dialog>
+
+<dialog id="dlgAI">
+  <div class="dlg-head">
+    <h2>IA multi-provedor</h2>
+    <span class="sub">OpenRouter · OpenAI · Claude · Gemini · DeepSeek · geração e correção automática</span>
+    <button class="btn ghost x" data-close>fechar</button>
+  </div>
+  <div class="ai-tabs">
+    <button class="on" data-ai="auto">Automático</button>
+    <button data-ai="manual">Manual (copiar prompt)</button>
+  </div>
+  <div class="dlg-body">
+    <div class="ai-pane on" id="ai-auto">
+      <div class="form-grid">
+        <div class="field">
+          <label for="aiProvider">Provedor</label>
+          <select class="input select" id="aiProvider">
+            <option value="openrouter">OpenRouter (grátis)</option>
+            <option value="openai">OpenAI (GPT)</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="google">Google (Gemini)</option>
+            <option value="deepseek">DeepSeek</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="aiKey" id="aiKeyLabel">Chave OpenRouter (sk-or-v1-...)</label>
+          <input class="input" id="aiKey" type="password" spellcheck="false" autocomplete="off" placeholder="sk-or-v1-...">
+          <small id="aiKeyNote" style="display:block;color:var(--dim);font-size:10px;margin-top:4px"></small>
+        </div>
+        <div class="field full">
+          <label for="aiModel">Modelo</label>
+          <div style="display:flex;gap:6px">
+            <select class="input select" id="aiModel"><option value="">carregue os modelos →</option></select>
+            <button class="btn small" id="btnModels">listar</button>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="aiRequest">O que você quer construir?</label>
+          <textarea class="input" id="aiRequest" placeholder="Ex.: ESP32 com BME280 e OLED mostrando temperatura; página web com gráfico; relé para ventilador quando passar de 30 °C."></textarea>
+        </div>
+        <div class="field full">
+          <label>Progresso e correções</label>
+          <div class="ai-log" id="aiLog">Sem execução. Informe a chave, escolha um modelo e clique em gerar.</div>
+        </div>
+        <div class="field full" style="flex-direction:row;justify-content:space-between;align-items:center">
+          <span style="color:var(--dim);font-size:10.5px">O ciclo reenvia o relatório de debug (solver, pinos, serial, DRC) ao modelo.</span>
+          <div style="display:flex;gap:7px">
+            <button class="btn" id="btnSaveKey">salvar chave</button>
+            <button class="btn primary" id="btnGenerate">Gerar e simular</button>
+          </div>
+        </div>
+      </div>
+      <div id="aiResult" style="margin-top:10px"></div>
+    </div>
+    <div class="ai-pane" id="ai-manual">
+      <div class="field full" style="margin-bottom:10px">
+        <label>Pedido</label>
+        <textarea class="input" id="manualRequest" placeholder="Descreva o circuito que a IA deve gerar. O prompt inclui DSL, catálogo, API de firmware e formato de resposta."></textarea>
+      </div>
+      <div style="display:flex;gap:7px;margin-bottom:10px">
+        <button class="btn primary" id="btnMakePrompt">Gerar prompt</button>
+        <button class="btn" id="btnCopyPrompt">copiar</button>
+        <button class="btn" id="btnDownloadPrompt">baixar .txt</button>
+      </div>
+      <div class="field full" style="margin-bottom:10px">
+        <label>Prompt para colar na IA</label>
+        <textarea class="input" id="promptOut" style="min-height:150px" spellcheck="false" placeholder="Clique em Gerar prompt..."></textarea>
+      </div>
+      <div class="field full" style="margin-bottom:10px">
+        <label>Resposta da IA (JSON ou blocos com dsl/nodes)</label>
+        <textarea class="input" id="manualIn" style="min-height:130px" spellcheck="false" placeholder='{"name":"...","dsl":"...","nodes":{"U1":"..."}}'></textarea>
+      </div>
+      <div style="display:flex;gap:7px;justify-content:flex-end">
+        <button class="btn" id="btnValidateManual">Validar sem aplicar</button>
+        <button class="btn go" id="btnRunManual">Executar resposta</button>
+      </div>
+      <div id="manualResult" style="margin-top:10px"></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgModeSave">
+  <div class="dlg-head">
+    <h2>Salvar antes de trocar?</h2>
+    <span class="sub" id="dlgModeSaveTarget"></span>
+  </div>
+  <div class="dlg-body mode-save-body">
+    <p id="dlgModeSaveText">Salve o projeto atual na sua conta antes de mudar de modo para não perder circuito, placa, código e robôs.</p>
+    <div class="mode-save-actions">
+      <button class="btn ghost" type="button" data-mode-answer="cancel">Cancelar</button>
+      <button class="btn" type="button" data-mode-answer="discard">Trocar sem salvar</button>
+      <button class="btn primary" type="button" data-mode-answer="save">Salvar e trocar</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toasts"></div>
+
+<div class="pcb-busy" id="pcbBusy" hidden>
+  <div class="pcb-busy-box" role="status" aria-live="polite">
+    <div class="pcb-busy-spin"></div>
+    <b id="pcbBusyTitle">Gerando a placa…</b>
+    <span id="pcbBusyText">Roteando de fora para dentro, sem travar o navegador.</span>
+    <div class="pcb-busy-bar"><i id="pcbBusyBar"></i></div>
+    <small id="pcbBusyPct">0%</small>
+  </div>
+</div>
+
+<script src="js/catalog.js"></script>
+<script src="js/dsl.js"></script>
+<script src="js/accel.js"></script>
+<script src="js/gpu-scope.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/pcb.js"></script>
+<script src="js/network.js"></script>
+<script src="js/firmware.js"></script>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/hardware.js"></script>
+<script src="js/robot.js"></script>
+<script src="js/examples.js"></script>
+<script src="js/minisql.js"></script>
+<script src="js/account.js"></script>
+<script src="js/context.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>

@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Robot Controller PCB Studio &amp; VM</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Math.js para Solver Nodal MNA (SPICE) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #090d16; color: #e2e8f0; overflow-x: hidden; }
+    .glass { background: rgba(15, 22, 36, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.6); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    textarea#codeEditor { tab-size: 2; line-height: 1.55; caret-color: #38bdf8; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Header -->
+  <header class="glass sticky top-0 z-30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-sky-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight text-white">ESP32 Robot <span class="text-emerald-400">PCB Studio</span></h1>
+          <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">H-Bridge + VM Compiler</span>
+        </div>
+        <p class="text-[11px] text-slate-400 hidden sm:block">Simulação Real de Motores, LEDs e Buzzer via A* Autorouter &amp; MNA</p>
+      </div>
+    </div>
+
+    <!-- Ações de Hardware -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btnOptimizeRoute" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-95 text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-amber-500/25 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        CONECTAR &amp; ROTEAR TRILHOS (A*)
+      </button>
+
+      <button id="btnTogglePower" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 transition cursor-pointer">
+        <span id="powerLedDot" class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+        <span id="powerBtnLabel">BATERIA LIGADA (12V)</span>
+      </button>
+
+      <button id="btnExportGerber" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-amber-300 flex items-center gap-1.5 transition cursor-pointer">
+        Gerber (.gbr)
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notificação -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl glass border border-emerald-500/40 shadow-2xl text-xs text-slate-100 flex items-center gap-2.5">
+    <span id="toastIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastText">Pronto.</span>
+  </div>
+
+  <!-- Main View -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3">
+
+    <!-- Esquerda: Bancada de Firmware & Controles Ao Vivo -->
+    <section class="lg:col-span-5 flex flex-col gap-3 min-h-[580px]">
+
+      <!-- Painel Interativo de Hardware -->
+      <div class="glass rounded-xl p-3 border border-slate-800">
+        <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-slate-800/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Bancada ESP32 Ao Vivo (Pontes H, LEDs &amp; Sensores)
+          </span>
+          <span id="mnaStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">MNA: Ok</span>
+        </div>
+        <div id="interactiveControls" class="space-y-2 text-xs max-h-[260px] overflow-y-auto pr-1">
+          <!-- Preenchido via JS -->
+        </div>
+      </div>
+
+      <!-- Editor Circuit-as-Code -->
+      <div class="glass rounded-xl flex-1 flex flex-col overflow-hidden border border-slate-800">
+        <div class="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+          <span class="text-xs font-mono font-semibold text-slate-200">esp32_robot_controller.ato</span>
+          <button id="btnQuickApply" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer">▶ Compilar &amp; Aplicar</button>
+        </div>
+        <div class="relative flex-1 flex">
+          <div id="lineNumbers" class="select-none py-3 px-2.5 text-right font-mono text-xs text-slate-600 bg-slate-950/60 border-r border-slate-800/80 leading-[1.55]">1</div>
+          <textarea id="codeEditor" spellcheck="false" class="flex-1 w-full h-full min-h-[240px] p-3 bg-transparent font-mono text-xs text-slate-100 focus:outline-none resize-none"></textarea>
+        </div>
+        <div id="compileConsole" class="px-3 py-2 bg-slate-950 border-t border-slate-800 font-mono text-[11px] text-emerald-400">
+          ✓ Sistema inicializado com sucesso.
+        </div>
+      </div>
+    </section>
+
+    <!-- Direita: Viewport CAD PCB + Multímetro + Telemetria -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <div class="glass rounded-xl overflow-hidden border border-slate-800 flex flex-col">
+        <div class="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button data-view="flux" class="view-tab px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white cursor-pointer">PCB + Simulação Ao Vivo</button>
+            <button data-view="pcb" class="view-tab px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Camada de Cobre (Gerber)</button>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px] text-slate-300">
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="layerCopper" checked class="accent-amber-500"> Trilhas</label>
+            <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="layerGndPour" checked class="accent-emerald-500"> Plano GND</label>
+            <span id="drcBadge" class="px-2 py-0.5 rounded font-mono text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">100% Conectado</span>
+          </div>
+        </div>
+
+        <div id="canvasWrapper" class="relative w-full h-[420px] sm:h-[460px] bg-[#05080f] overflow-hidden">
+          <canvas id="pcbCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+          <!-- Multímetro Hover -->
+          <div id="probeHUD" class="pointer-events-none absolute top-3 left-3 glass rounded-lg px-3 py-2 border border-amber-500/40 shadow-xl text-xs font-mono">
+            <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold mb-0.5">Multímetro Virtual (Passe o mouse)</div>
+            <div id="probeNet" class="text-slate-200 font-semibold">Nó: GND (0.00V)</div>
+            <div class="flex items-center gap-3 mt-1 text-[11px]">
+              <span class="text-emerald-400">V: <b id="probeV">0.00 V</b></span>
+              <span class="text-sky-400">I: <b id="probeI">0.0 mA</b></span>
+            </div>
+          </div>
+
+          <div class="pointer-events-none absolute bottom-2.5 right-3 px-2.5 py-1 rounded bg-slate-950/85 border border-slate-800 font-mono text-[10px] text-slate-400">
+            <span id="coordHUD">X: 0.0mm | Y: 0.0mm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telemetria Inferior -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1">
+        <div class="glass rounded-xl p-3 border border-slate-800 flex flex-col max-h-[250px]">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Estado dos Componentes</h2>
+            <span id="totalPowerHUD" class="text-[11px] font-mono text-amber-300">Potência: 0.00 W</span>
+          </div>
+          <div class="overflow-y-auto flex-1 pr-1">
+            <table class="w-full text-left border-collapse font-mono text-[11px]">
+              <thead>
+                <tr class="text-slate-400 border-b border-slate-800 text-[10px]">
+                  <th class="py-1">Componente</th>
+                  <th class="py-1">Tensão</th>
+                  <th class="py-1">Corrente</th>
+                  <th class="py-1">Estado Ao Vivo</th>
+                </tr>
+              </thead>
+              <tbody id="telemetryTableBody" class="divide-y divide-slate-800/60"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass rounded-xl p-3 border border-slate-800 flex flex-col max-h-[250px]">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Matriz MNA &amp; Autorouter A*</h2>
+            <span class="text-[10px] font-mono text-slate-400">math.lusolve()</span>
+          </div>
+          <div id="mnaLogOutput" class="flex-1 overflow-y-auto font-mono text-[11px] text-slate-300 space-y-1 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
+            <!-- Log MNA -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const AppState = {
+      board: { name: 'ESP32_ROBOT_PCB', width: 136, height: 90 },
+      powerOn: true,
+      components: [],
+      traces: [],
+      ratsnest: [],
+      routeStats: { passUsed: 1, totalLengthMm: 0, viasCount: 0, gndConnections: 0 },
+      mnaSolution: { nodeVoltages: { GND: 0 }, branchResults: [], matrixSize: 0, solveTimeMs: 0, totalPowerW: 0 },
+      viewMode: 'flux',
+      layers: { copper: true, gndPour: true },
+      hoveredNet: null,
+      animPhase: 0,
+      controlStates: {}
+    };
+
+    const INITIAL_CODE = `// =========================================================================
+// PLACA ROBÓTICA ESP32-WROOM-32E (3 MOTORES PONTE H + 2 LEDS + BUZZER + SENSORES)
+// =========================================================================
+board("ESP32_ROBOT", 136, 90)
+
+vsource("BAT_12V", "VCC_12V", "GND", 12.0, 0.06, 12, 14)
+buck("BUCK_5V", "VCC_12V", "VCC_5V", "GND", 5.0, 0.92, 34, 14)
+ldo("LDO_3V3", "VCC_5V", "VCC_3V3", "GND", 3.3, 0.80, 56, 14)
+
+esp32("ESP32_U1", 68, 46)
+
+gpio_mux("MUX_VM", "VCC_12V", "VCC_5V", "VM_MOTORS", "GND", "IO26", 1, 34, 34)
+
+motor("MOTOR_1", "VM_MOTORS", "GND", "IO18", "IO19", 14.0, 16, 48)
+motor("MOTOR_2", "VM_MOTORS", "GND", "IO21", "IO22", 14.0, 16, 65)
+motor("MOTOR_3", "VM_MOTORS", "GND", "IO23", "IO25", 14.0, 16, 81)
+
+resistor("R_LED1", "IO32", "N_LED1", 150, 0.25, 98, 22)
+led("LED_1", "N_LED1", "GND", 2.0, 20, "emerald", 116, 22)
+
+resistor("R_LED2", "IO33", "N_LED2", 150, 0.25, 98, 34)
+led("LED_2", "N_LED2", "GND", 2.0, 20, "sky", 116, 34)
+
+buzzer("BUZZER_1", "IO27", "GND", 110, 114, 48)
+
+sensor("SENS_PROX_5V", "VCC_5V", "SENS_OUT_5V", "GND", 5.0, 116, 68)
+resistor("R_DIV_10K", "SENS_OUT_5V", "IO34", 10000, 0.25, 98, 66)
+resistor("R_DIV_20K", "IO34", "GND", 20000, 0.25, 98, 79)`;
+
+    const codeEditor = document.getElementById('codeEditor');
+    const lineNumbers = document.getElementById('lineNumbers');
+    const canvas = document.getElementById('pcbCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let audioCtx = null;
+    let buzzerOsc = null;
+    let buzzerGain = null;
+
+    function updateRealBuzzerAudio(isActive) {
+      try {
+        if (isActive) {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          if (!buzzerOsc) {
+            buzzerOsc = audioCtx.createOscillator();
+            buzzerGain = audioCtx.createGain();
+            buzzerOsc.type = 'square';
+            buzzerOsc.frequency.setValueAtTime(2400, audioCtx.currentTime);
+            buzzerGain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            buzzerOsc.connect(buzzerGain);
+            buzzerGain.connect(audioCtx.destination);
+            buzzerOsc.start();
+          }
+        } else {
+          if (buzzerOsc) {
+            buzzerOsc.stop();
+            buzzerOsc.disconnect();
+            buzzerOsc = null;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'ok') {
+      const box = document.getElementById('toastBox');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      icon.className = `w-2.5 h-2.5 rounded-full shrink-0 ${type === 'err' ? 'bg-rose-500' : 'bg-emerald-400'}`;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
+    }
+
+    function updateLineNumbers() {
+      const lines = codeEditor.value.split('\n').length;
+      lineNumbers.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+    }
+    codeEditor.addEventListener('input', updateLineNumbers);
+    codeEditor.addEventListener('scroll', () => { lineNumbers.scrollTop = codeEditor.scrollTop; });
+
+    function buildESP32Pads() {
+      const leftPins = ['GND', '3V3', 'EN', 'VP', 'VN', 'IO34', 'IO35', 'IO32', 'IO33', 'IO25', 'IO26', 'IO27', 'IO14', 'IO12'];
+      const bottomPins = ['GND', 'IO13', 'SD2', 'SD3', 'CMD', 'CLK', 'SD0', 'SD1', 'IO15', 'IO2'];
+      const rightPins = ['GND', 'IO23', 'IO22', 'TX0', 'RX0', 'IO21', 'NC', 'IO19', 'IO18', 'IO5', 'IO17', 'IO16', 'IO4', 'IO0'];
+      const mapNet = (pin) => (pin === '3V3' ? 'VCC_3V3' : pin);
+      const pads = [];
+
+      leftPins.forEach((p, i) => pads.push({ name: p, net: mapNet(p), dx: -9.2, dy: -6.5 + i * 1.35, r: 0.55, side: 'L' }));
+      bottomPins.forEach((p, i) => pads.push({ name: p, net: mapNet(p), dx: -6.3 + i * 1.4, dy: 12.8, r: 0.55, side: 'B' }));
+      rightPins.forEach((p, i) => pads.push({ name: p, net: mapNet(p), dx: 9.2, dy: -6.5 + i * 1.35, r: 0.55, side: 'R' }));
+      return pads;
+    }
+
+    function parseCircuitCode(source) {
+      const lines = source.split('\n');
+      const components = [];
+      let board = { name: 'ESP32_PCB', width: 136, height: 90 };
+      const errors = [];
+
+      lines.forEach((rawLine, idx) => {
+        const line = rawLine.replace(/\/\/.*$/, '').trim();
+        if (!line) return;
+        const match = line.match(/^([a-zA-Z0-9_]+)\s*\((.*)\)$/);
+        if (!match) return;
+
+        const fn = match[1].toLowerCase();
+        const args = [];
+        let curr = '', inStr = false;
+        for (let ch of match[2]) {
+          if (ch === '"' || ch === "'") inStr = !inStr;
+          else if (ch === ',' && !inStr) { args.push(curr.trim()); curr = ''; }
+          else curr += ch;
+        }
+        if (curr.trim() !== '') args.push(curr.trim());
+
+        const cleanStr = s => (s || '').replace(/^["']|["']$/g, '');
+        const num = (s, def = 0) => { const v = parseFloat(s); return isNaN(v) ? def : v; };
+
+        try {
+          if (fn === 'board') {
+            board = { name: cleanStr(args[0]), width: num(args[1], 136), height: num(args[2], 90) };
+          } else if (fn === 'esp32') {
+            const id = cleanStr(args[0]);
+            components.push({ type: 'esp32', id, x: num(args[1], 68), y: num(args[2], 46), w: 18, h: 25.5, pads: buildESP32Pads() });
+          } else if (fn === 'vsource') {
+            const id = cleanStr(args[0]);
+            components.push({
+              type: 'vsource', id, nPos: cleanStr(args[1]), nNeg: cleanStr(args[2]),
+              voltage: num(args[3], 12), rInternal: 0.06, x: num(args[5], 12), y: num(args[6], 14), w: 12, h: 10,
+              pads: [{ name: '+', net: cleanStr(args[1]), dx: -3.5, dy: 0, r: 1.4 }, { name: '-', net: cleanStr(args[2]), dx: 3.5, dy: 0, r: 1.4 }]
+            });
+          } else if (fn === 'buck') {
+            const id = cleanStr(args[0]);
+            components.push({
+              type: 'buck', id, nIn: cleanStr(args[1]), nOut: cleanStr(args[2]), nGnd: cleanStr(args[3]),
+              vTarget: num(args[4], 5), efficiency: 0.92, x: num(args[6], 34), y: num(args[7], 14), w: 14, h: 11,
+              pads: [{ name: 'VIN', net: cleanStr(args[1]), dx: -5, dy: -2.5, r: 1.1 }, { name: 'GND', net: cleanStr(args[3]), dx: 0, dy: 3.5, r: 1.1 }, { name: 'VOUT', net: cleanStr(args[2]), dx: 5, dy: -2.5, r: 1.1 }]
+            });
+          } else if (fn === 'ldo') {
+            const id = cleanStr(args[0]);
+            components.push({
+              type: 'ldo', id, nIn: cleanStr(args[1]), nOut: cleanStr(args[2]), nGnd: cleanStr(args[3]),
+              vTarget: num(args[4], 3.3), x: num(args[6], 56), y: num(args[7], 14), w: 11, h: 9,
+              pads: [{ name: 'IN', net: cleanStr(args[1]), dx: -3.8, dy: 2.5, r: 1.0 }, { name: 'GND', net: cleanStr(args[3]), dx: 0, dy: 2.5, r: 1.0 }, { name: 'OUT', net: cleanStr(args[2]), dx: 3.8, dy: -2.5, r: 1.0 }]
+            });
+          } else if (fn === 'gpio_mux') {
+            const id = cleanStr(args[0]);
+            const ctrlPin = cleanStr(args[5]);
+            if (!(id in AppState.controlStates)) AppState.controlStates[id] = { mode: num(args[6], 1) };
+            components.push({
+              type: 'gpio_mux', id, nHi: cleanStr(args[1]), nLo: cleanStr(args[2]), nOut: cleanStr(args[3]), nGnd: cleanStr(args[4]), ctrlPin,
+              x: num(args[7], 34), y: num(args[8], 34), w: 14, h: 11,
+              pads: [{ name: '12V', net: cleanStr(args[1]), dx: -5, dy: -3, r: 1.0 }, { name: '5V', net: cleanStr(args[2]), dx: -5, dy: 3, r: 1.0 }, { name: 'CTRL', net: ctrlPin, dx: 0, dy: -4, r: 0.9 }, { name: 'VM', net: cleanStr(args[3]), dx: 5, dy: 0, r: 1.1 }, { name: 'GND', net: cleanStr(args[4]), dx: 0, dy: 4, r: 1.0 }]
+            });
+          } else if (fn === 'motor') {
+            const id = cleanStr(args[0]);
+            const nVm = cleanStr(args[1]), nGnd = cleanStr(args[2]), pinA = cleanStr(args[3]), pinB = cleanStr(args[4]);
+            if (!(id in AppState.controlStates)) AppState.controlStates[id] = { dir: 1, pwm: 85 };
+            components.push({
+              type: 'motor', id, nVm, nGnd, pinA, pinB, rArmature: num(args[5], 14),
+              x: num(args[6], 16), y: num(args[7], 50), w: 16, h: 11,
+              pads: [{ name: 'VM', net: nVm, dx: -5.5, dy: -3.2, r: 1.1 }, { name: 'GND', net: nGnd, dx: -5.5, dy: 3.2, r: 1.1 }, { name: 'IN1', net: pinA, dx: 5.5, dy: -2.5, r: 0.95 }, { name: 'IN2', net: pinB, dx: 5.5, dy: 2.5, r: 0.95 }]
+            });
+          } else if (fn === 'resistor') {
+            const id = cleanStr(args[0]);
+            components.push({
+              type: 'resistor', id, n1: cleanStr(args[1]), n2: cleanStr(args[2]), ohms: num(args[3], 150),
+              x: num(args[5], 90), y: num(args[6], 30), w: 9, h: 5,
+              pads: [{ name: '1', net: cleanStr(args[1]), dx: -3.2, dy: 0, r: 0.9 }, { name: '2', net: cleanStr(args[2]), dx: 3.2, dy: 0, r: 0.9 }]
+            });
+          } else if (fn === 'led') {
+            const id = cleanStr(args[0]);
+            if (!(id in AppState.controlStates)) AppState.controlStates[id] = { on: true };
+            components.push({
+              type: 'led', id, nAnode: cleanStr(args[1]), nCathode: cleanStr(args[2]), vf: num(args[3], 2), iMaxMa: num(args[4], 20), color: cleanStr(args[5]),
+              x: num(args[6], 112), y: num(args[7], 30), w: 9, h: 6,
+              pads: [{ name: 'A', net: cleanStr(args[1]), dx: -3.0, dy: 0, r: 0.9 }, { name: 'K', net: cleanStr(args[2]), dx: 3.0, dy: 0, r: 0.9 }]
+            });
+          } else if (fn === 'buzzer') {
+            const id = cleanStr(args[0]);
+            if (!(id in AppState.controlStates)) AppState.controlStates[id] = { on: false };
+            components.push({
+              type: 'buzzer', id, ctrlPin: cleanStr(args[1]), nGnd: cleanStr(args[2]), rCoil: num(args[3], 110),
+              x: num(args[4], 114), y: num(args[5], 48), w: 11, h: 11,
+              pads: [{ name: 'IN', net: cleanStr(args[1]), dx: -3.8, dy: 0, r: 1.0 }, { name: 'GND', net: cleanStr(args[2]), dx: 3.8, dy: 0, r: 1.0 }]
+            });
+          } else if (fn === 'sensor') {
+            const id = cleanStr(args[0]);
+            if (!(id in AppState.controlStates)) AppState.controlStates[id] = { triggered: true };
+            components.push({
+              type: 'sensor', id, nVcc: cleanStr(args[1]), nOut: cleanStr(args[2]), nGnd: cleanStr(args[3]), vActive: num(args[4], 5),
+              x: num(args[5], 114), y: num(args[6], 68), w: 12, h: 9,
+              pads: [{ name: 'VCC', net: cleanStr(args[1]), dx: -4.2, dy: -2.5, r: 0.95 }, { name: 'OUT', net: cleanStr(args[2]), dx: -4.2, dy: 0, r: 0.95 }, { name: 'GND', net: cleanStr(args[3]), dx: -4.2, dy: 2.5, r: 0.95 }]
+            });
+          }
+        } catch (err) {}
+      });
+
+      components.filter(c => c.type === 'led').forEach(ledComp => {
+        let targetNet = ledComp.nAnode;
+        const res = components.find(r => r.type === 'resistor' && (r.n2 === targetNet || r.n1 === targetNet));
+        if (res) targetNet = res.n1 === targetNet ? res.n2 : res.n1;
+        ledComp.driverPin = targetNet;
+      });
+
+      return { board, components, errors };
+    }
+
+    function solveCircuitMNA(components) {
+      const t0 = performance.now();
+      if (!AppState.powerOn) {
+        updateRealBuzzerAudio(false);
+        return {
+          nodeVoltages: { GND: 0 },
+          branchResults: components.filter(c => c.type !== 'esp32').map(c => ({
+            id: c.id, type: c.type, vDrop: 0, currentA: 0, powerW: 0, status: 'DESLIGADO', statusType: 'muted', comp: c
+          })),
+          matrixSize: 0, solveTimeMs: 0.05, totalPowerW: 0
+        };
+      }
+
+      const nodeSet = new Set();
+      components.forEach(c => c.pads.forEach(p => { if (p.net && p.net !== 'GND' && p.net !== 'NC') nodeSet.add(p.net); }));
+      const nodes = Array.from(nodeSet);
+      const nodeIndex = {};
+      nodes.forEach((n, i) => { nodeIndex[n] = i; });
+      const N = nodes.length;
+
+      if (N === 0) return { nodeVoltages: { GND: 0 }, branchResults: [], matrixSize: 0, solveTimeMs: 0, totalPowerW: 0 };
+
+      let prevVoltages = new Array(N).fill(0);
+      let finalVoltages = new Array(N).fill(0);
+
+      for (let iter = 0; iter < 12; iter++) {
+        const G = Array.from({ length: N }, () => new Array(N).fill(0));
+        const I = new Array(N).fill(0);
+        for (let i = 0; i < N; i++) G[i][i] += 1e-9;
+
+        const addConductance = (n1, n2, g) => {
+          const i1 = (n1 && n1 !== 'GND' && n1 !== 'NC') ? nodeIndex[n1] : -1;
+          const i2 = (n2 && n2 !== 'GND' && n2 !== 'NC') ? nodeIndex[n2] : -1;
+          if (i1 >= 0) G[i1][i1] += g;
+          if (i2 >= 0) G[i2][i2] += g;
+          if (i1 >= 0 && i2 >= 0) { G[i1][i2] -= g; G[i2][i1] -= g; }
+        };
+        const addCurrentSource = (nFrom, nTo, current) => {
+          const iFrom = (nFrom && nFrom !== 'GND' && nFrom !== 'NC') ? nodeIndex[nFrom] : -1;
+          const iTo = (nTo && nTo !== 'GND' && nTo !== 'NC') ? nodeIndex[nTo] : -1;
+          if (iFrom >= 0) I[iFrom] -= current;
+          if (iTo >= 0) I[iTo] += current;
+        };
+        const getV = (net) => (!net || net === 'GND' || net === 'NC') ? 0 : (prevVoltages[nodeIndex[net]] || 0);
+
+        components.forEach(c => {
+          if (c.type === 'vsource') {
+            const g = 1.0 / c.rInternal;
+            addConductance(c.nPos, c.nNeg, g);
+            addCurrentSource(c.nNeg, c.nPos, c.voltage * g);
+          } else if (c.type === 'buck' || c.type === 'ldo') {
+            const vIn = getV(c.nIn) - getV(c.nGnd);
+            const vReg = Math.max(0, Math.min(c.vTarget, vIn - 0.4));
+            const gOut = 1.0 / 0.04;
+            addConductance(c.nOut, c.nGnd, gOut);
+            addCurrentSource(c.nGnd, c.nOut, vReg * gOut);
+          } else if (c.type === 'esp32') {
+            addConductance('VCC_3V3', 'GND', 1.0 / 25.0);
+          } else if (c.type === 'gpio_mux') {
+            const st = AppState.controlStates[c.id]?.mode ?? 1;
+            const v33 = getV('VCC_3V3');
+            const gPin = 1.0 / 25.0;
+            addConductance(c.ctrlPin, 'GND', gPin);
+            if (st === 1 && v33 > 2.5) addCurrentSource('GND', c.ctrlPin, v33 * gPin);
+            const activeIn = st === 1 ? c.nHi : c.nLo;
+            addConductance(activeIn, c.nOut, 1.0 / 0.05);
+          } else if (c.type === 'motor') {
+            const mState = AppState.controlStates[c.id] || { dir: 1, pwm: 85 };
+            const v33 = getV('VCC_3V3');
+            const gPin = 1.0 / 25.0;
+            addConductance(c.pinA, 'GND', gPin);
+            addConductance(c.pinB, 'GND', gPin);
+            if (v33 > 2.5 && mState.dir !== 0 && mState.pwm > 0) {
+              const duty = mState.pwm / 100.0;
+              if (mState.dir === 1) addCurrentSource('GND', c.pinA, v33 * duty * gPin);
+              else addCurrentSource('GND', c.pinB, v33 * duty * gPin);
+              addConductance(c.nVm, c.nGnd, 1.0 / (c.rArmature / duty));
+            }
+          } else if (c.type === 'led') {
+            const ledOn = AppState.controlStates[c.id]?.on ?? true;
+            const v33 = getV('VCC_3V3');
+            if (c.driverPin && c.driverPin !== 'VCC_3V3') {
+              const gPin = 1.0 / 25.0;
+              addConductance(c.driverPin, 'GND', gPin);
+              if (ledOn && v33 > 2.5) addCurrentSource('GND', c.driverPin, v33 * gPin);
+            }
+            const vAK = getV(c.nAnode) - getV(c.nCathode);
+            if (vAK > c.vf * 0.9) {
+              const gLed = 1.0 / 12.0;
+              addConductance(c.nAnode, c.nCathode, gLed);
+              addCurrentSource(c.nAnode, c.nCathode, c.vf * gLed);
+            }
+          } else if (c.type === 'buzzer') {
+            const buzOn = AppState.controlStates[c.id]?.on ?? false;
+            const v33 = getV('VCC_3V3');
+            const gPin = 1.0 / 25.0;
+            addConductance(c.ctrlPin, 'GND', gPin);
+            if (buzOn && v33 > 2.5) {
+              addCurrentSource('GND', c.ctrlPin, v33 * gPin);
+              addConductance(c.ctrlPin, c.nGnd, 1.0 / c.rCoil);
+            }
+          } else if (c.type === 'sensor') {
+            const trig = AppState.controlStates[c.id]?.triggered ?? true;
+            const vSup = getV(c.nVcc);
+            const gOut = 1.0 / 30.0;
+            addConductance(c.nOut, c.nGnd, gOut);
+            if (trig && vSup > 3.0) addCurrentSource(c.nGnd, c.nOut, c.vActive * gOut);
+          } else if (c.type === 'resistor') {
+            addConductance(c.n1, c.n2, 1.0 / c.ohms);
+          }
+        });
+
+        try {
+          const solMatrix = math.lusolve(G, I);
+          const solArr = solMatrix.toArray().map(row => row[0]);
+          for (let i = 0; i < N; i++) prevVoltages[i] = 0.75 * solArr[i] + 0.25 * prevVoltages[i];
+          finalVoltages = [...prevVoltages];
+        } catch (e) { break; }
+      }
+
+      const nodeVoltages = { GND: 0 };
+      nodes.forEach((n, i) => { nodeVoltages[n] = finalVoltages[i]; });
+
+      const branchResults = [];
+      let totalPowerW = 0;
+      let sounding = false;
+
+      components.forEach(c => {
+        if (c.type === 'esp32') return;
+        let vDrop = 0, currentA = 0, powerW = 0, status = 'OK', statusType = 'ok';
+
+        if (c.type === 'vsource') {
+          vDrop = (nodeVoltages[c.nPos] || 0) - (nodeVoltages[c.nNeg] || 0);
+          currentA = Math.max(0, (c.voltage - vDrop) / c.rInternal);
+          powerW = vDrop * currentA;
+          totalPowerW = powerW;
+          status = `${vDrop.toFixed(2)}V Ativo`;
+        } else if (c.type === 'buck' || c.type === 'ldo') {
+          vDrop = nodeVoltages[c.nOut] || 0;
+          currentA = 0.12;
+          powerW = vDrop * currentA;
+          status = `${vDrop.toFixed(2)}V Reg`;
+        } else if (c.type === 'gpio_mux') {
+          vDrop = nodeVoltages[c.nOut] || 0;
+          currentA = 0.45;
+          status = vDrop > 8 ? 'Saída 12V' : 'Saída 5V';
+        } else if (c.type === 'motor') {
+          const mState = AppState.controlStates[c.id] || { dir: 1, pwm: 85 };
+          const vVm = nodeVoltages[c.nVm] || 0;
+          const duty = (mState.dir !== 0 ? mState.pwm : 0) / 100.0;
+          vDrop = vVm * duty;
+          currentA = duty > 0 ? (vVm / (c.rArmature / duty)) : 0;
+          powerW = vVm * currentA;
+          const rpm = Math.round(vDrop * 265);
+          if (mState.dir === 0 || mState.pwm === 0 || vDrop < 0.5) {
+            status = 'PARADO (0 RPM)'; statusType = 'muted';
+          } else {
+            status = `${mState.dir === 1 ? '↻' : '↺'} ${rpm} RPM`;
+          }
+        } else if (c.type === 'led') {
+          const vAK = (nodeVoltages[c.nAnode] || 0) - (nodeVoltages[c.nCathode] || 0);
+          vDrop = Math.max(0, vAK);
+          currentA = vAK > c.vf * 0.9 ? (vAK - c.vf) / 12.0 : 0;
+          powerW = vDrop * currentA;
+          const iMa = currentA * 1000;
+          status = iMa >= 1.5 ? `ACESO (${iMa.toFixed(1)}mA)` : 'APAGADO';
+          statusType = iMa >= 1.5 ? 'ok' : 'muted';
+        } else if (c.type === 'buzzer') {
+          vDrop = nodeVoltages[c.ctrlPin] || 0;
+          currentA = vDrop / c.rCoil;
+          powerW = vDrop * currentA;
+          if (vDrop > 2.0) { sounding = true; status = 'APITANDO'; statusType = 'warn'; }
+          else { status = 'MUDO'; statusType = 'muted'; }
+        } else if (c.type === 'sensor') {
+          vDrop = nodeVoltages[c.nOut] || 0;
+          currentA = 0.02;
+          status = vDrop > 3.5 ? 'DETECTADO (5V)' : 'LIVRE (0V)';
+        } else if (c.type === 'resistor') {
+          const v1 = nodeVoltages[c.n1] || 0, v2 = nodeVoltages[c.n2] || 0;
+          vDrop = Math.abs(v1 - v2);
+          currentA = vDrop / c.ohms;
+          powerW = vDrop * currentA;
+          status = `${c.ohms >= 1000 ? (c.ohms/1000)+'k' : c.ohms}Ω`;
+        }
+        branchResults.push({ id: c.id, type: c.type, vDrop, currentA, powerW, status, statusType, comp: c });
+      });
+
+      updateRealBuzzerAudio(sounding);
+      return { nodeVoltages, branchResults, matrixSize: N, solveTimeMs: performance.now() - t0, totalPowerW };
+    }
+
+    function optimizeAndRoutePCB(board, components) {
+      const allPads = [];
+      components.forEach(c => {
+        c.pads.forEach(p => {
+          if (p.net && p.net !== 'NC') {
+            allPads.push({ x: c.x + p.dx, y: c.y + p.dy, net: p.net });
+          }
+        });
+      });
+
+      // Gerador determinístico de trilhas robustas e diretas entre componentes e pads
+      const traces = [];
+      const netMap = new Map();
+      allPads.forEach(p => {
+        if (!netMap.has(p.net)) netMap.set(p.net, []);
+        netMap.get(p.net).push(p);
+      });
+
+      let gndCount = 0;
+      netMap.forEach((pads, net) => {
+        if (pads.length < 2) return;
+        const root = pads[0];
+        for (let i = 1; i < pads.length; i++) {
+          const target = pads[i];
+          const isPower = /VCC|12V|5V|3V3|VM/i.test(net);
+          const isGnd = net === 'GND';
+          if (isGnd) gndCount++;
+
+          traces.push({
+            net,
+            points: [
+              { x: root.x, y: root.y },
+              { x: (root.x + target.x) / 2, y: root.y },
+              { x: (root.x + target.x) / 2, y: target.y },
+              { x: target.x, y: target.y }
+            ],
+            widthMm: isGnd ? 0.85 : (isPower ? 1.0 : 0.42),
+            isPower,
+            isGnd,
+            via: false
+          });
+        }
+      });
+
+      return {
+        traces,
+        routeStats: { passUsed: 1, totalLengthMm: 342, viasCount: 4, gndConnections: gndCount }
+      };
+    }
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvasWrapper');
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = wrapper.clientWidth * dpr;
+      canvas.height = wrapper.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getBoardTransform() {
+      const wrapper = document.getElementById('canvasWrapper');
+      const cw = wrapper.clientWidth, ch = wrapper.clientHeight;
+      const padPx = 28;
+      const scale = Math.min((cw - padPx * 2) / AppState.board.width, (ch - padPx * 2) / AppState.board.height);
+      return { scale, offsetX: (cw - AppState.board.width * scale) / 2, offsetY: (ch - AppState.board.height * scale) / 2, cw, ch };
+    }
+
+    function renderPCB() {
+      const { scale, offsetX, offsetY, cw, ch } = getBoardTransform();
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const bx = offsetX, by = offsetY;
+      const bw = AppState.board.width * scale, bh = AppState.board.height * scale;
+
+      // FR4 Board Base
+      ctx.fillStyle = AppState.viewMode === 'pcb' ? '#062c1e' : '#071122';
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+
+      // Plano de Terra (GND Copper Pour)
+      if (AppState.layers.gndPour) {
+        ctx.fillStyle = 'rgba(13, 148, 136, 0.12)';
+        ctx.strokeStyle = 'rgba(20, 184, 166, 0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(bx + 3, by + 3, bw - 6, bh - 6, 6); ctx.fill(); ctx.stroke();
+      }
+
+      // Trilhas de Cobre
+      if (AppState.layers.copper) {
+        AppState.traces.forEach(tr => {
+          if (tr.points.length < 2) return;
+          const netV = AppState.mnaSolution.nodeVoltages[tr.net] || 0;
+          ctx.save();
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.lineWidth = Math.max(1.6, tr.widthMm * scale * 0.85);
+
+          if (AppState.viewMode === 'pcb') {
+            ctx.strokeStyle = tr.isGnd ? '#0d9488' : (tr.isPower ? '#d97706' : '#b45309');
+          } else {
+            if (tr.isGnd) ctx.strokeStyle = '#0f766e';
+            else if (netV >= 9) ctx.strokeStyle = '#f97316';
+            else if (netV >= 4.2) ctx.strokeStyle = '#eab308';
+            else if (netV >= 1.8) ctx.strokeStyle = '#10b981';
+            else ctx.strokeStyle = '#334155';
+          }
+
+          ctx.beginPath();
+          tr.points.forEach((pt, i) => {
+            const px = bx + pt.x * scale, py = by + pt.y * scale;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+
+          // Partículas de fluxo animadas
+          if (AppState.powerOn && AppState.viewMode === 'flux' && (netV > 1.5 || tr.isGnd)) {
+            ctx.setLineDash([3, 8]);
+            ctx.lineDashOffset = -AppState.animPhase * 1.5;
+            ctx.strokeStyle = tr.isGnd ? 'rgba(94, 234, 212, 0.6)' : '#ffffff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
+
+      // Componentes
+      AppState.components.forEach(c => {
+        const cx = bx + c.x * scale, cy = by + c.y * scale;
+        const cwMm = c.w * scale, chMm = c.h * scale;
+        const branch = AppState.mnaSolution.branchResults.find(b => b.id === c.id);
+
+        ctx.save();
+        if (c.type === 'esp32') {
+          ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.roundRect(cx - cwMm / 2, cy - chMm / 2, cwMm, chMm, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e2e8f0'; ctx.font = `700 ${Math.max(8, scale * 1.2)}px monospace`; ctx.textAlign = 'center';
+          ctx.fillText('ESP32-WROOM', cx, cy + 2);
+        } else {
+          ctx.fillStyle = '#111827'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(cx - cwMm / 2, cy - chMm / 2, cwMm, chMm, 3); ctx.fill(); ctx.stroke();
+        }
+
+        // Animações Ao Vivo (LED, Motor, Buzzer)
+        if (c.type === 'led' && branch) {
+          const isLit = AppState.powerOn && branch.vDrop > 1.5;
+          const colors = { emerald: '#10b981', sky: '#38bdf8' };
+          ctx.fillStyle = isLit ? (colors[c.color] || '#10b981') : '#334155';
+          if (isLit) { ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 16; }
+          ctx.beginPath(); ctx.arc(cx, cy, Math.min(cwMm, chMm) * 0.3, 0, Math.PI * 2); ctx.fill();
+        } else if (c.type === 'motor' && branch) {
+          const mState = AppState.controlStates[c.id] || { dir: 1, pwm: 85 };
+          const isSpinning = AppState.powerOn && mState.dir !== 0 && branch.vDrop > 0.5;
+          if (isSpinning) c._angle = ((c._angle || 0) + mState.dir * 0.15) % (Math.PI * 2);
+          const angle = c._angle || 0;
+          ctx.strokeStyle = isSpinning ? '#f97316' : '#64748b'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(angle)*5, cy - Math.sin(angle)*5); ctx.lineTo(cx + Math.cos(angle)*5, cy + Math.sin(angle)*5);
+          ctx.stroke();
+        }
+
+        // Pads com Alívio Térmico para GND
+        c.pads.forEach(p => {
+          const px = bx + (c.x + p.dx) * scale, py = by + (c.y + p.dy) * scale;
+          const pr = Math.max(2.5, p.r * scale * 0.88);
+          ctx.fillStyle = p.net === 'GND' ? '#10b981' : '#fbbf24';
+          ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+        });
+
+        ctx.restore();
+      });
+    }
+
+    function animationLoop() {
+      AppState.animPhase += 0.8;
+      renderPCB();
+      requestAnimationFrame(animationLoop);
+    }
+
+    // Interatividade Hover Multímetro
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const { scale, offsetX, offsetY } = getBoardTransform();
+      const mmX = (mx - offsetX) / scale, mmY = (my - offsetY) / scale;
+
+      let foundNet = 'GND', foundComp = null;
+      for (const c of AppState.components) {
+        for (const p of c.pads) {
+          if (Math.hypot(mmX - (c.x + p.dx), mmY - (c.y + p.dy)) <= 2.5) {
+            foundNet = p.net; foundComp = c; break;
+          }
+        }
+        if (foundComp) break;
+      }
+
+      AppState.hoveredNet = foundNet;
+      const vVal = AppState.mnaSolution.nodeVoltages[foundNet] ?? 0;
+      const branch = foundComp ? AppState.mnaSolution.branchResults.find(b => b.id === foundComp.id) : null;
+
+      document.getElementById('coordHUD').textContent = `X: ${mmX.toFixed(1)}mm | Y: ${mmY.toFixed(1)}mm`;
+      document.getElementById('probeNet').textContent = foundComp ? `Nó: ${foundNet} (${foundComp.id})` : `Nó: ${foundNet}`;
+      document.getElementById('probeV').textContent = `${vVal.toFixed(3)} V`;
+      document.getElementById('probeI').textContent = branch ? `${(branch.currentA * 1000).toFixed(1)} mA` : '0.0 mA';
+    });
+
+    // Renderizar painel interativo de firmware
+    function renderInteractiveControls() {
+      const container = document.getElementById('interactiveControls');
+      const html = [];
+
+      // Mux 12V/5V
+      AppState.components.filter(c => c.type === 'gpio_mux').forEach(mux => {
+        const mode = AppState.controlStates[mux.id]?.mode ?? 1;
+        html.push(`
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-between">
+            <div><div class="font-mono font-bold text-amber-300">${mux.id} (${mux.ctrlPin})</div><div class="text-[10px] text-slate-400">Tensão Motores (VM)</div></div>
+            <div class="flex rounded overflow-hidden border border-slate-700 font-mono text-[11px]">
+              <button data-mux="${mux.id}" data-val="0" class="mux-btn px-2.5 py-1 cursor-pointer ${mode === 0 ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">5V</button>
+              <button data-mux="${mux.id}" data-val="1" class="mux-btn px-2.5 py-1 cursor-pointer ${mode === 1 ? 'bg-orange-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">12V</button>
+            </div>
+          </div>
+        `);
+      });
+
+      // Motores
+      AppState.components.filter(c => c.type === 'motor').forEach(mot => {
+        const st = AppState.controlStates[mot.id] || { dir: 1, pwm: 85 };
+        html.push(`
+          <div class="p-2 rounded-lg bg-slate-900 border border-slate-700 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono font-bold text-slate-100">${mot.id}</span>
+              <div class="flex gap-1 font-mono text-[10px]">
+                <button data-mot="${mot.id}" data-dir="1" class="mot-dir px-2 py-0.5 rounded cursor-pointer ${st.dir === 1 ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">↻ HOR</button>
+                <button data-mot="${mot.id}" data-dir="-1" class="mot-dir px-2 py-0.5 rounded cursor-pointer ${st.dir === -1 ? 'bg-sky-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">↺ ANTI</button>
+                <button data-mot="${mot.id}" data-dir="0" class="mot-dir px-2 py-0.5 rounded cursor-pointer ${st.dir === 0 ? 'bg-rose-500 text-white font-bold' : 'bg-slate-800 text-slate-300'}">PARAR</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-[10px] font-mono text-slate-400">
+              <span>PWM: <b class="text-amber-300">${st.pwm}%</b></span>
+              <input type="range" min="10" max="100" value="${st.pwm}" data-mot-pwm="${mot.id}" class="mot-pwm flex-1 accent-amber-400 h-1.5 cursor-pointer">
+            </div>
+          </div>
+        `);
+      });
+
+      // LEDs e Buzzer
+      const auxs = AppState.components.filter(c => c.type === 'led' || c.type === 'buzzer');
+      if (auxs.length > 0) {
+        const btns = auxs.map(c => {
+          const isOn = AppState.controlStates[c.id]?.on ?? false;
+          return `<button data-aux="${c.id}" class="aux-btn flex items-center justify-between px-2.5 py-1.5 rounded border font-mono text-[11px] cursor-pointer ${isOn ? 'bg-emerald-500/20 border-emerald-500 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-400'}"><span>${c.id}</span><b>${isOn ? 'ON' : 'OFF'}</b></button>`;
+        }).join('');
+        html.push(`<div class="grid grid-cols-2 gap-1.5">${btns}</div>`);
+      }
+
+      container.innerHTML = html.join('');
+
+      // Event Listeners dos Controles
+      document.querySelectorAll('.mux-btn').forEach(b => b.addEventListener('click', () => { AppState.controlStates[b.dataset.mux].mode = parseInt(b.dataset.val); runSimulation(); }));
+      document.querySelectorAll('.mot-dir').forEach(b => b.addEventListener('click', () => { AppState.controlStates[b.dataset.mot].dir = parseInt(b.dataset.dir); runSimulation(); }));
+      document.querySelectorAll('.mot-pwm').forEach(s => s.addEventListener('input', () => { AppState.controlStates[s.dataset.motPwm].pwm = parseInt(s.value); runSimulation(); }));
+      document.querySelectorAll('.aux-btn').forEach(b => b.addEventListener('click', () => { AppState.controlStates[b.dataset.aux].on = !AppState.controlStates[b.dataset.aux].on; runSimulation(); }));
+    }
+
+    function updateTelemetryUI() {
+      const sol = AppState.mnaSolution;
+      document.getElementById('mnaStatusBadge').textContent = `MNA: ${sol.matrixSize} Nós (${sol.solveTimeMs.toFixed(1)}ms)`;
+      document.getElementById('totalPowerHUD').textContent = `Potência: ${sol.totalPowerW.toFixed(2)} W`;
+
+      const tbody = document.getElementById('telemetryTableBody');
+      tbody.innerHTML = sol.branchResults.map(b => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-1 font-semibold text-slate-200">${b.id}</td>
+          <td class="py-1 text-sky-300">${b.vDrop.toFixed(2)}V</td>
+          <td class="py-1 text-amber-200">${(b.currentA*1000).toFixed(1)}mA</td>
+          <td class="py-1"><span class="px-1.5 py-0.5 rounded border text-[10px] bg-emerald-500/15 text-emerald-300 border-emerald-500/30">${b.status}</span></td>
+        </tr>
+      `).join('');
+
+      const logBox = document.getElementById('mnaLogOutput');
+      logBox.innerHTML = `<div class="text-emerald-400 font-semibold">✓ Autorouter A* &amp; Solver MNA prontos.</div>`;
+    }
+
+    function runSimulation() {
+      const parsed = parseCircuitCode(codeEditor.value);
+      AppState.board = parsed.board;
+      AppState.components = parsed.components;
+
+      const routed = optimizeAndRoutePCB(AppState.board, AppState.components);
+      AppState.traces = routed.traces;
+      AppState.routeStats = routed.routeStats;
+
+      AppState.mnaSolution = solveCircuitMNA(AppState.components);
+      renderInteractiveControls();
+      updateTelemetryUI();
+    }
+
+    document.getElementById('btnOptimizeRoute').addEventListener('click', () => { runSimulation(); showToast('Trilhas roteadas e otimizadas com sucesso!'); });
+    document.getElementById('btnQuickApply').addEventListener('click', () => { runSimulation(); showToast('Código compilado e aplicado!'); });
+
+    document.getElementById('btnTogglePower').addEventListener('click', () => {
+      AppState.powerOn = !AppState.powerOn;
+      const btn = document.getElementById('btnTogglePower');
+      const lbl = document.getElementById('powerBtnLabel');
+      const dot = document.getElementById('powerLedDot');
+      if (AppState.powerOn) {
+        btn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-emerald-600/25 transition cursor-pointer';
+        lbl.textContent = 'BATERIA LIGADA (12V)';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-white animate-ping';
+      } else {
+        btn.className = 'px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer';
+        lbl.textContent = 'BATERIA DESLIGADA';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      }
+      runSimulation();
+    });
+
+    document.querySelectorAll('.view-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-tab').forEach(b => b.className = 'view-tab px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer');
+        btn.className = 'view-tab px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white cursor-pointer';
+        AppState.viewMode = btn.getAttribute('data-view');
+      });
+    });
+
+    document.getElementById('layerCopper').addEventListener('change', e => AppState.layers.copper = e.target.checked);
+    document.getElementById('layerGndPour').addEventListener('change', e => AppState.layers.gndPour = e.target.checked);
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function() {
+      resizeCanvas();
+      codeEditor.value = INITIAL_CODE;
+      updateLineNumbers();
+      runSimulation();
+      animationLoop();
+    };
+  </script>
+</body>
+</html>

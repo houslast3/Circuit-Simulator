@@ -1,0 +1,438 @@
+/* ================= MODO ROBÔ ================= */
+.robo-wrap {
+  display: grid; grid-template-columns: 200px minmax(0, 1fr) 372px;
+  gap: 8px; padding: 8px; flex: 1; min-height: 0; width: 100%;
+}
+.robo-side, .robo-code {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+}
+.robo-side-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 11px; border-bottom: 1px solid var(--line); font-size: 12px;
+}
+.robo-side-head span { color: var(--accent); font-family: var(--mono); font-size: 11px; }
+.robo-list { padding: 6px; display: flex; flex-direction: column; gap: 4px; overflow: auto; max-height: 232px; }
+.robo-item {
+  display: flex; align-items: center; gap: 7px; width: 100%; text-align: left;
+  background: #0c1621; border: 1px solid var(--line); color: var(--text);
+  border-radius: 8px; padding: 6px 8px; cursor: pointer;
+}
+.robo-item:hover { border-color: var(--line2); background: #101e2c; }
+.robo-item.on { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(34,211,238,.25) inset; }
+.robo-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 7px currentColor; }
+.robo-item-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.robo-item-main b { font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.robo-item-main small { color: var(--dim); font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.robo-batt { font-family: var(--mono); font-size: 9.5px; color: #6ee7b7; }
+.robo-batt.low { color: var(--red); }
+.robo-out { color: var(--red); font-size: 9px; font-weight: 700; }
+.robo-actions { display: flex; gap: 6px; padding: 7px 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.robo-actions .btn { flex: 1; justify-content: center; padding: 5px 6px; }
+.robo-cfg { padding: 8px; overflow: auto; display: flex; flex-direction: column; gap: 7px; min-height: 0; flex: 1; }
+.robo-field { display: flex; flex-direction: column; gap: 3px; }
+.robo-field label { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.robo-field .input { padding: 5px 7px; font-size: 11px; width: 100%; }
+.robo-field input[type=color] { height: 26px; padding: 1px; background: #0b1420; border: 1px solid var(--line); border-radius: 6px; }
+.robo-sub { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 3px; }
+.robo-mods { display: flex; flex-direction: column; gap: 3px; }
+.robo-check { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--text); cursor: pointer; }
+.robo-check input { accent-color: var(--accent); }
+.robo-attach { display: flex; flex-direction: column; gap: 5px; }
+.robo-attach .select { width: 100%; padding: 4px 6px; font-size: 10.5px; }
+.robo-attach-btns { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.robo-attach-btns .btn { padding: 3px 7px; font-size: 10px; }
+.robo-wire { font-family: var(--mono); font-size: 10px; color: #6ee7b7; background: #0a141e; border: 1px solid var(--line); border-radius: 6px; padding: 4px 7px; }
+.robo-wire.warn { color: var(--amber); border-color: #6b5314; }
+.robo-wire.tangle { color: var(--red); border-color: #7f1d1d; background: #1d0f12; }
+.robo-dpad {
+  display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 32px);
+  gap: 4px; margin: 4px auto 0; justify-content: center;
+}
+.robo-dpad span { display: block; }
+.robo-dpad button {
+  padding: 0; background: #0e1a26; border: 1px solid var(--line2); border-radius: 7px;
+  color: var(--text); font-size: 14px; line-height: 1; cursor: pointer; touch-action: none;
+  transition: background .08s, transform .08s;
+}
+.robo-dpad button:hover { background: #16283a; }
+.robo-dpad button:active { background: var(--accent); color: #04131c; transform: scale(.94); }
+.robo-dpad button[data-dpad="stop"] { color: var(--amber); font-size: 11px; }
+.robo-group { border: 1px solid var(--line); border-radius: 8px; background: #0a141e; padding: 5px 7px; }
+.robo-group[open] { padding-bottom: 7px; }
+.robo-group > summary {
+  cursor: pointer; font-size: 9.5px; color: var(--muted); text-transform: uppercase;
+  letter-spacing: .5px; list-style: none; display: flex; align-items: center; gap: 5px;
+}
+.robo-group > summary::-webkit-details-marker { display: none; }
+.robo-group > summary::before { content: '▸'; color: var(--accent); font-size: 10px; }
+.robo-group[open] > summary::before { content: '▾'; }
+.robo-group > summary + * { margin-top: 6px; }
+.robo-badge { margin-left: auto; font-size: 8.5px; text-transform: none; letter-spacing: 0; color: var(--accent); border: 1px solid #164e63; border-radius: 8px; padding: 0 6px; }
+.robo-mini { font-size: 9.5px; line-height: 1.45; margin: 2px 0 0; }
+.robo-addask {
+  border: 1px solid #164e63; background: #082230; border-radius: 8px; padding: 7px 8px;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.robo-addask b { font-size: 10.5px; color: #a5f3fc; }
+.robo-addask p { margin: 0; font-size: 9.5px; color: var(--muted); line-height: 1.45; }
+.robo-addask p.err { color: var(--red); }
+.robo-addask-btns { display: flex; gap: 5px; }
+.robo-addask .btn { padding: 3px 8px; font-size: 10px; }
+.robo-extra { display: flex; gap: 5px; flex-wrap: wrap; }
+.robo-extra .btn { padding: 4px 7px; font-size: 10px; }
+
+.robo-stage { display: flex; flex-direction: column; min-height: 0; gap: 6px; }
+.robo-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px; }
+.robo-bar .select { padding: 5px 7px; font-size: 11px; }
+.robo-bar .btn { padding: 5px 9px; }
+.robo-light { display: flex; align-items: center; gap: 4px; color: var(--amber); font-size: 11px; }
+.robo-light input { width: 74px; accent-color: var(--amber); }
+.robo-stage-status { margin-left: auto; color: var(--dim); font-size: 10.5px; font-family: var(--mono); max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.robo-stage-status.ok { color: #6ee7b7; }
+.robo-stage-status.warn { color: var(--amber); }
+.robo-stage-status.err { color: var(--red); }
+
+.robo-canvas-wrap {
+  position: relative; flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; background: #0a1520; box-shadow: var(--shadow);
+}
+.robo-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.robo-hud {
+  position: absolute; top: 10px; right: 10px; z-index: 44; display: flex; flex-direction: column;
+  gap: 5px; align-items: flex-end; pointer-events: none; max-width: 60%;
+}
+.robo-chip {
+  display: flex; align-items: center; gap: 6px; pointer-events: auto; cursor: pointer;
+  background: rgba(6, 15, 24, .82); border: 1px solid var(--line2); border-radius: 8px;
+  padding: 4px 8px; font-size: 10px; color: var(--text); backdrop-filter: blur(4px);
+}
+.robo-chip.on { border-color: var(--accent); }
+.robo-chip b { font-size: 10.5px; }
+.robo-chip-status { color: var(--muted); }
+.robo-chip-sensors { font-family: var(--mono); color: #7dd3fc; font-size: 9.5px; }
+.robo-chip.human { border-color: #3f7fd9; color: #bfdbfe; }
+.robo-chip .robo-battbar { width: 34px; height: 5px; background: #1f3040; border-radius: 3px; overflow: hidden; }
+.robo-chip .robo-battbar i { display: block; height: 100%; background: linear-gradient(90deg, #34d399, #22d3ee); }
+.robo-sumo { background: rgba(255, 40, 60, .15); border: 1px solid #7f1d1d; color: #fecaca; border-radius: 8px; padding: 3px 8px; font-size: 10px; }
+.robo-rank { pointer-events: auto; display: flex; align-items: center; gap: 7px; }
+.robo-rank button { pointer-events: auto; background: #2a1216; color: #fecaca; border: 1px solid #7f1d1d; border-radius: 5px; font-size: 9px; padding: 1px 6px; cursor: pointer; }
+.btn.small.on { border-color: var(--accent); background: #163044; color: #e0f7ff; box-shadow: 0 0 0 1px rgba(34,211,238,.25) inset; }
+#roboDelHuman[hidden] { display: none; }
+.robo-cam-hint { position: absolute; left: 50%; bottom: 216px; transform: translateX(-50%); z-index: 46; background: rgba(8,18,28,.9); border: 1px solid var(--amber); color: var(--amber); border-radius: 7px; padding: 4px 10px; font-size: 10.5px; }
+
+.robo-overlay-tabs {
+  position: absolute; left: 10px; top: 10px; z-index: 45; display: flex; gap: 3px;
+  background: rgba(6, 15, 24, .82); border: 1px solid var(--line); border-radius: 8px; padding: 3px;
+  backdrop-filter: blur(4px);
+}
+.robo-overlay-tabs button {
+  background: transparent; border: 0; color: var(--muted); font-size: 10px; padding: 4px 7px;
+  border-radius: 6px; cursor: pointer;
+}
+.robo-overlay-tabs button:hover { color: var(--text); background: #122232; }
+.robo-overlay-tabs button.on { color: #e0f7ff; background: #163044; box-shadow: 0 0 0 1px #2b4a63 inset; }
+.robo-overlay-tabs button[draggable="true"] { cursor: grab; }
+.robo-overlay-tabs button[draggable="true"]:active { cursor: grabbing; }
+
+.robo-dock {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; height: 200px; z-index: 10;
+  background: rgba(6, 15, 24, .93); border: 1px solid var(--line2); border-radius: 9px;
+  display: flex; flex-direction: column; overflow: hidden; backdrop-filter: blur(6px);
+  box-shadow: 0 8px 26px rgba(0,0,0,.4); min-width: 240px; min-height: 120px;
+}
+.robo-dock[hidden] { display: none; }
+.robo-dock.robo-float { right: auto; bottom: auto; }
+.robo-dock.robo-dragging { user-select: none; box-shadow: 0 14px 40px rgba(0,0,0,.55); border-color: var(--accent); }
+.robo-dock-drag { cursor: move; touch-action: none; user-select: none; }
+.robo-dock-drag .btn, .robo-dock-drag input, .robo-dock-drag select { cursor: auto; }
+.robo-dock-home { margin-left: 4px; opacity: .8; }
+.robo-dock-home:hover { opacity: 1; }
+.robo-dock-grip {
+  position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; z-index: 20;
+  cursor: nwse-resize; border-bottom-right-radius: 9px;
+  background: linear-gradient(135deg, transparent 0 46%, #3b6482 46% 58%, transparent 58% 70%, #3b6482 70% 82%, transparent 82%);
+}
+.robo-dock-grip:hover { background-color: rgba(34,211,238,.14); }
+.robo-dock-bar { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.robo-dock-bar .select { padding: 3px 6px; font-size: 10px; }
+.robo-dock-bar .btn { padding: 3px 7px; font-size: 10px; }
+.robo-readout { font-family: var(--mono); font-size: 10px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 42%; }
+#roboDockScope .robo-dock-bar { gap: 4px; }
+#roboDockScope .robo-dock-bar .select { max-width: 132px; }
+#roboDockScope #scopeRobot { max-width: 96px; }
+#roboDockScope #scopeReadout { flex: 0 1 auto; }
+.robo-scope-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--line); max-height: 52px; overflow: auto; }
+.robo-scope-chips:empty { display: none; }
+.robo-scope-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 5px;
+  border-radius: 999px; border: 1px solid var(--line2); background: #0b1a26;
+  font-family: var(--mono); font-size: 9.5px; color: #c3d8e8; cursor: pointer; user-select: none;
+}
+.robo-scope-chip:hover { border-color: #3b6482; }
+.robo-scope-chip b { font-weight: 600; }
+.robo-scope-chip .val { color: var(--accent); }
+.robo-scope-chip .x { color: #6b8698; font-size: 11px; line-height: 1; padding: 0 1px; }
+.robo-scope-chip .x:hover { color: #fca5a5; }
+.robo-scope-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+/* o canvas 3D é absoluto dentro do palco; os canvas dos painéis seguem o fluxo */
+#roboScopeCanvas { position: relative; inset: auto; height: auto; flex: 1; min-height: 0; width: 100%; display: block; }
+.robo-muted { color: var(--dim); font-size: 10px; }
+
+.robo-serial { flex: 1; overflow: auto; padding: 5px 8px; font-family: var(--mono); font-size: 10.5px; background: #060d14; }
+.robo-line { padding: 1px 0; color: #b9d3e6; white-space: pre-wrap; word-break: break-word; }
+.robo-line span { color: #476376; margin-right: 5px; }
+.robo-line.err { color: #fca5a5; }
+.robo-line.sys { color: #5eead4; }
+.robo-line.in { color: #fbbf24; }
+.robo-line.out { color: #b9d3e6; }
+.robo-serial-in { display: flex; gap: 5px; padding: 5px 7px; border-top: 1px solid var(--line); }
+.robo-serial-in .input { flex: 1; padding: 5px 8px; font-family: var(--mono); font-size: 10.5px; }
+
+.robo-web-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.robo-web-bar { display: flex; gap: 4px; align-items: center; padding: 4px 7px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.robo-web-bar .btn { padding: 3px 7px; font-size: 9.5px; }
+.robo-web-grid { flex: 1; display: flex; gap: 6px; padding: 6px; overflow-x: auto; min-height: 0; }
+.robo-web-cell {
+  flex: 0 0 270px; display: flex; flex-direction: column; border: 1px solid var(--line);
+  border-radius: 7px; overflow: hidden; background: #0b1623; min-height: 0;
+}
+.robo-web-cell-head { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; font-size: 9.5px; border-bottom: 1px solid var(--line); }
+.robo-web-cell-head span { color: var(--dim); font-family: var(--mono); font-size: 9px; }
+.robo-web-cell iframe { flex: 1; width: 100%; border: 0; background: #0b1623; }
+.robo-web-empty, .robo-wifi-empty {
+  margin: auto; max-width: 340px; padding: 18px; text-align: center;
+  display: flex; flex-direction: column; gap: 6px; color: var(--dim); font-size: 11px;
+}
+.robo-web-empty b, .robo-wifi-empty b { color: #cfe4f5; font-size: 12px; }
+.robo-web-empty span, .robo-wifi-empty span { line-height: 1.45; }
+.robo-web-empty code, .robo-wifi-empty code { font-family: var(--mono); color: #8fd3ff; }
+
+.robo-wifi-form { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.robo-wifi-form .input { padding: 4px 7px; font-size: 10.5px; width: 110px; }
+.robo-wifi-list { flex: 1; overflow: auto; padding: 5px 8px; font-size: 10.5px; }
+.robo-wifi-row { display: grid; grid-template-columns: minmax(0,1.6fr) 96px 78px; gap: 8px; padding: 2px 0; color: #b9d3e6; }
+.robo-wifi-row b { color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .4px; }
+.robo-wifi-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.robo-wifi-row em { color: var(--dim); font-style: normal; font-size: 9px; }
+.robo-wifi-row4 { grid-template-columns: minmax(0,1.75fr) 96px 74px 68px; }
+.robo-wifi-act { text-align: right; }
+.robo-wifi-act .mini {
+  border: 1px solid var(--line); background: #16283a; color: #cfe4f5;
+  border-radius: 4px; font-size: 9px; padding: 1px 5px; cursor: pointer;
+}
+.robo-wifi-act .mini:hover { background: #1e3852; }
+.robo-proto span { color: #8fd3ff; }
+.robo-subrow span { color: #93aec4; }
+
+.robo-ir { display: flex; gap: 12px; padding: 8px; height: 100%; }
+.robo-ir-info { display: flex; flex-direction: column; gap: 6px; max-width: 210px; }
+.robo-ir-info b { font-size: 12px; }
+.robo-ir-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: 1; max-width: 300px; align-content: start; }
+.robo-ir-pad button {
+  background: #101d2a; border: 1px solid #2b4a63; color: #dbe7f3; border-radius: 7px;
+  padding: 5px 2px; font-size: 10px; cursor: pointer;
+}
+.robo-ir-pad button:hover { border-color: var(--accent); }
+.robo-ir-pad button:active { background: var(--accent); color: #04131c; }
+.robo-ir-pad .ir-red { color: #f87171; }
+.robo-ir-pad .ir-ok { color: #6ee7b7; font-weight: 700; }
+
+.robo-songs { padding: 8px; display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.robo-song-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.robo-song-row .select { padding: 4px 7px; font-size: 10.5px; }
+.robo-song-row .input { flex: 1; padding: 5px 8px; font-family: var(--mono); font-size: 10.5px; border-radius: 6px; border: 1px solid var(--line); background: #0a1420; color: var(--text); }
+.robo-songs textarea.input { flex: 1; min-height: 44px; resize: none; }
+
+.robo-code-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.robo-code-head b { font-size: 11.5px; }
+.robo-code-head > span { color: var(--dim); font-size: 9.5px; font-family: var(--mono); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.robo-code-head .select { padding: 3px 5px; font-size: 9.5px; max-width: 108px; }
+.robo-code-head .btn { padding: 4px 8px; font-size: 10px; }
+.robo-status { padding: 3px 8px; font-size: 9.5px; font-family: var(--mono); color: var(--dim); border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.robo-status.ok { color: #6ee7b7; }
+.robo-status.err { color: var(--red); }
+.robo-code-area { font-size: 11px; line-height: 1.5; background: #0a1119; }
+.robo-code-area textarea, #roboCode {
+  flex: 1; resize: none; border: 0; outline: none; background: #0a1119; color: #cfe3f5;
+  padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; line-height: 1.55;
+  tab-size: 2; white-space: pre; overflow: auto;
+}
+.robo-diag { border-top: 1px solid #7f1d1d; background: #1d0f12; padding: 6px 8px; font-size: 9.5px; color: #fecaca; max-height: 122px; overflow: auto; }
+.robo-diag pre { margin: 4px 0; white-space: pre; font-size: 9px; color: #fca5a5; }
+.robo-hint { color: var(--amber); }
+.robo-code-foot { padding: 5px 8px; border-top: 1px solid var(--line); max-height: 54px; overflow: auto; }
+.robo-code-foot .robo-muted { font-size: 8.5px; line-height: 1.45; }
+
+/* a aba Robô ocupa a tela toda: sem paleta nem inspetor */
+body.robot-tab main { grid-template-columns: minmax(0, 1fr); }
+body.robot-tab main > .palette, body.robot-tab main > .inspector { display: none; }
+body.robot-tab #btnRun, body.robot-tab #btnStop, body.robot-tab #speedSel, body.robot-tab #tabMeta { display: none; }
+
+/* modo simplificado: só a área do robô — nada de abas, paleta, PCB ou circuito */
+.robo-simple-hint { display: none; }
+body[data-mode="simplified"] .tabs { display: none; }
+body[data-mode="simplified"] #btnNew,
+body[data-mode="simplified"] #btnExamples,
+body[data-mode="simplified"] #btnOpen,
+body[data-mode="simplified"] #btnAI,
+body[data-mode="simplified"] #boardInfo { display: none; }
+body[data-mode="simplified"] .top-more-menu [data-proxy="btnOpen"] { display: none; }
+body[data-mode="simplified"] #roboAdd,
+body[data-mode="simplified"] #roboBuild,
+body[data-mode="simplified"] #roboDel,
+body[data-mode="simplified"] .robo-circuit-field,
+body[data-mode="simplified"] .robo-board-field { display: none; }
+body[data-mode="simplified"] .robo-simple-hint {
+  display: block; margin: 8px 0 0; padding: 8px 9px; border: 1px solid #1f3a4d; border-radius: 8px;
+  background: rgba(34, 211, 238, .06); color: var(--muted); font-size: 10px; line-height: 1.5;
+}
+
+@media (max-width: 1280px) {
+  .robo-wrap { grid-template-columns: 186px minmax(0, 1fr) 300px; }
+}
+@media (max-width: 1080px) {
+  .robo-wrap { grid-template-columns: 174px minmax(0, 1fr); }
+  .robo-code { display: none; }
+}
+
+/* assistente de criação do robô */
+.robo-wizard {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(4, 10, 17, .72); backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+}
+.rw-card {
+  width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto;
+  background: #0c1824; border: 1px solid var(--line2); border-radius: 12px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .55); padding: 14px 16px;
+}
+.rw-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 13px; }
+.rw-x { background: transparent; border: 0; color: var(--dim); font-size: 20px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.rw-x:hover { color: var(--fg); }
+.rw-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.rw-field > span { font-size: 9.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.rw-summary {
+  border: 1px solid var(--line); border-radius: 8px; background: #0a141f;
+  padding: 8px 10px; max-height: 230px; overflow: auto; margin-bottom: 10px;
+}
+.rw-ok { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+.rw-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-size: 10px; border-bottom: 1px dashed rgba(43, 74, 99, .35); }
+.rw-row span { color: var(--dim); }
+.rw-row b { font-weight: 500; text-align: right; }
+.rw-err { color: var(--red); font-size: 11px; padding: 6px 0; }
+.rw-warn { color: var(--amber); font-size: 10px; line-height: 1.45; padding: 4px 0 0; }
+.rw-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* biblioteca na nuvem */
+.cloud-card { width: min(560px, calc(100vw - 32px)); }
+.cloud-save { display: flex; gap: 8px; margin-bottom: 10px; }
+.cloud-save .input { flex: 1; }
+.cloud-list { border: 1px solid var(--line); border-radius: 8px; background: #0a141f; max-height: 46vh; overflow: auto; }
+.cloud-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid rgba(43, 74, 99, .35); }
+.cloud-item:last-child { border-bottom: 0; }
+.cloud-item:hover { background: #101e2c; }
+.cloud-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cloud-item-main b { font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-item-main small { font-size: 9.5px; color: var(--dim); }
+.cloud-item-btns { display: flex; gap: 5px; }
+.cloud-item-btns .btn { padding: 4px 7px; font-size: 9.5px; }
+.cloud-empty { padding: 18px 12px; text-align: center; color: var(--dim); font-size: 10.5px; }
+.cloud-foot { color: var(--dim); font-size: 9.5px; line-height: 1.5; padding: 8px 2px 0; }
+.robo-circuit { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--fg); min-width: 0; }
+.robo-circuit > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.robo-check.locked { opacity: .55; }
+
+/* placa 3D, sensores presos e eixos */
+.robo-board { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; max-height: 100%; overflow: auto; }
+.robo-board-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; }
+.robo-board-head .robo-muted { font-size: 9.5px; }
+.robo-board-parts { display: flex; flex-wrap: wrap; gap: 4px; }
+.robo-board-parts span { font-size: 9px; color: #b9d2e6; background: #0f2233; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+.robo-board-parts b { color: #8fd3ff; font-weight: 600; margin-right: 3px; }
+.robo-board-place { border: 1px solid rgba(34, 211, 238, .45); background: rgba(13, 43, 56, .72); border-radius: 7px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 10.5px; }
+.robo-board-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 10px; color: var(--dim); }
+.robo-board-row label { display: flex; justify-content: space-between; gap: 6px; }
+.robo-board-row label i { font-style: normal; color: #8fd3ff; }
+.robo-board-row input[type=range] { width: 100%; accent-color: #22d3ee; }
+.robo-board-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.robo-board-sec { font-size: 9.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-top: 2px; }
+.robo-board-list { display: flex; flex-direction: column; gap: 5px; }
+.robo-board-item { border: 1px solid var(--line); border-radius: 6px; background: #0a141f; padding: 5px 7px; display: flex; flex-direction: column; gap: 4px; }
+.robo-board-item.on { border-color: rgba(34, 211, 238, .5); }
+.robo-board-item-head { display: flex; align-items: center; gap: 6px; font-size: 10.5px; min-width: 0; }
+.robo-board-item-head b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.robo-board-item-head .robo-muted { font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.robo-board-angle { font-family: var(--mono); font-size: 10px; color: #8fd3ff; }
+.robo-board-hint { color: var(--dim); font-size: 9.5px; line-height: 1.45; margin: 0; }
+.robo-board-add { display: flex; gap: 6px; align-items: center; }
+.robo-board-add .select { flex: 1; min-width: 0; font-size: 10px; padding: 3px 5px; }
+.robo-axis-spin { grid-template-columns: 1fr 1fr; }
+.robo-aim-btns { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.robo-aim-btns .btn.small { padding: 1px 6px; font-size: 9.5px; }
+.robo-aim-warn { color: #f5b95a; font-size: 9px; line-height: 1.2; }
+
+/* ---------- tela de controle editável ---------- */
+.robo-control-body { flex: 1; display: flex; min-height: 0; }
+.robo-control-stage {
+  position: relative; flex: 1; min-width: 0; margin: 6px; border-radius: 8px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(120,170,210,.16) 1px, transparent 0) 0 0/14px 14px,
+    linear-gradient(180deg, #08131f, #060d15);
+  border: 1px solid var(--line); overflow: hidden; touch-action: none;
+}
+.robo-control-btn {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 10px; cursor: grab;
+  color: #04111c; font: 700 11px/1.1 var(--sans, system-ui, sans-serif); text-align: center;
+  box-shadow: 0 3px 10px rgba(0,0,0,.35); user-select: none; touch-action: none;
+  padding: 2px 4px; overflow: hidden;
+}
+.robo-control-btn.sel { outline: 2px solid #fff; outline-offset: 2px; }
+.robo-control-btn.on { filter: brightness(1.25); transform: scale(.96); }
+.robo-control-btn.drag { cursor: grabbing; opacity: .85; }
+.robo-control-btn.unbound { opacity: .52; border-style: dashed; filter: saturate(.5); }
+.robo-control-warn {
+  margin: 5px 6px 0; padding: 5px 8px; border: 1px solid #6b5314; border-radius: 7px;
+  background: #1c1708; color: #fde68a; font-size: 10px; line-height: 1.45;
+}
+.robo-control-warn[hidden] { display: none; }
+.robo-control-warn b { color: #fbbf24; }
+.robo-control-bind {
+  padding: 4px 7px; border-radius: 6px; font-family: var(--mono); font-size: 9.5px;
+  border: 1px solid var(--line); background: #0a141f; color: var(--dim);
+}
+.robo-control-bind.ok { color: #6ee7b7; border-color: #14532d; background: #08211a; }
+.robo-control-bind.warn { color: #fbbf24; border-color: #6b5314; background: #1c1708; }
+.robo-control-inspector {
+  width: 210px; flex: none; border-left: 1px solid var(--line); padding: 7px 8px;
+  overflow: auto; font-size: 10px; display: flex; flex-direction: column; gap: 6px;
+}
+.robo-control-inspector label { display: flex; align-items: center; gap: 5px; color: var(--dim); }
+.robo-control-inspector .input { padding: 4px 6px; font-size: 10px; width: 100%; }
+.robo-control-inspector input[type=color] { width: 34px; height: 24px; padding: 0; border: 1px solid var(--line); background: none; border-radius: 5px; }
+.robo-control-inspector .robo-control-actions { display: flex; gap: 5px; margin-top: auto; }
+.robo-control-empty { color: var(--dim); font-size: 10.5px; padding: 6px; line-height: 1.5; }
+.ctl-symbols { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.ctl-symbols button {
+  background: #0a141f; border: 1px solid var(--line); color: var(--text); border-radius: 5px;
+  font-size: 13px; line-height: 1; padding: 4px 0; cursor: pointer;
+}
+.ctl-symbols button:hover { border-color: var(--accent); color: #22d3ee; }
+.ctl-symbols button:active { background: #12303f; }
+
+/* ---------- medidores e modos no HUD ---------- */
+.robo-gauges {
+  display: grid; grid-template-columns: repeat(5, auto); gap: 4px; pointer-events: auto;
+  background: rgba(6, 15, 24, .84); border: 1px solid var(--line2); border-radius: 9px;
+  padding: 5px 6px; backdrop-filter: blur(4px);
+}
+.robo-gauge { min-width: 52px; text-align: center; }
+.robo-gauge span { display: block; font-size: 8px; letter-spacing: .4px; text-transform: uppercase; color: var(--dim); }
+.robo-gauge b { font: 600 11px/1.2 var(--mono); color: #d9f6ff; font-variant-numeric: tabular-nums; }
+.robo-mode-row { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; pointer-events: auto; max-width: 320px; }
+.robo-mode-row button {
+  background: rgba(8, 20, 32, .88); border: 1px solid var(--line2); color: var(--muted);
+  border-radius: 12px; font-size: 9px; padding: 3px 8px; cursor: pointer;
+}
+.robo-mode-row button:hover { color: var(--text); border-color: var(--accent); }
