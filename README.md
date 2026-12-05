@@ -6,6 +6,60 @@ Tudo o que é preciso para publicar o projeto e o artigo técnico.
 
 ---
 
+## Screenshots / Capturas de tela
+
+**Figure 0 · Landing page and the sign-in gate** — *Figura 0 · Vitrine inicial e tela de entrada*
+
+![Landing page and the sign-in gate](figures/00-landing.png)
+
+**Figure 1 · Schematic with net labels and the live oscilloscope** — *Figura 1 · Esquema com etiquetas de rede e osciloscópio ao vivo*
+
+![Schematic with net labels and the live oscilloscope](figures/01-circuit-scope.png)
+
+**Figure 2 · Minimal board (90 × 60 mm) after autorouting, DRC clean** — *Figura 2 · Placa mínima (90 × 60 mm) roteada, DRC limpo*
+
+![Minimal board after autorouting](figures/02-pcb-routed.png)
+
+**Figure 3 · Generated Arduino/ESP32 sketch and the compile profile** — *Figura 3 · Sketch Arduino/ESP32 gerado e o perfil de compilação*
+
+![Generated Arduino/ESP32 sketch and the compile profile](figures/03-firmware-editor.png)
+
+**Figure 4 · Eight-channel scope, V/I/P telemetry and the serial console** — *Figura 4 · Osciloscópio de 8 canais, telemetria V/I/P e console serial*
+
+![Eight-channel scope, telemetry and serial console](figures/04-data-scope.png)
+
+**Figure 5 · Gerber/Excellon set, BOM and the 1:1 SVG preview** — *Figura 5 · Gerber/Excellon, lista de materiais e pré-visualização 1:1*
+
+![Gerber/Excellon set, BOM and the 1:1 SVG preview](figures/05-fabrication-gerber.png)
+
+**Figure 6 · 275-component catalogue with 66 vendors** — *Figura 6 · Catálogo com 275 componentes e 66 fornecedores*
+
+![275-component catalogue with 66 vendors](figures/06-catalog.png)
+
+**Figure 7 · Virtual router, DHCP, HTTP server and network events** — *Figura 7 · Roteador virtual, DHCP, servidor HTTP e eventos de rede*
+
+![Virtual router, DHCP, HTTP server and network events](figures/07-network.png)
+
+**Figure 8 · 3D robot built from the board's netlist** — *Figura 8 · Robô 3D montado a partir da netlist da placa*
+
+![3D robot built from the board's netlist](figures/08-robot-3d.png)
+
+**Figure 9 · Robot in motion, sensors and scope live** — *Figura 9 · Robô em movimento, sensores e osciloscópio ao vivo*
+
+![Robot in motion, sensors and scope live](figures/09-robot-running.png)
+
+**Figure 10 · 200 × 140 mm, 20-component robot board after routing** — *Figura 10 · Placa de robô de 200 × 140 mm com 20 componentes, roteada*
+
+![Robot board after routing](figures/10-pcb-robot-board.png)
+
+**Figure 11 · The same board extruded in 3D with its components** — *Figura 11 · A mesma placa em 3D, com os componentes posicionados*
+
+![The same board extruded in 3D with its components](figures/11-board-3d.png)
+
+All screenshots were taken from this build (December 2026) at 1478 × 900 CSS pixels, except the landing and 3D board images, which are the project's own promotional captures at 1536 × 1024 and 1584 × 905. — *Todas as capturas foram feitas desta versão (dezembro de 2026) a 1478 × 900 pixels CSS, exceto a vitrine e a placa 3D, que são imagens promocionais do próprio projeto (1536 × 1024 e 1584 × 905).*
+
+---
+
 ## English
 
 ### What is in here
@@ -20,20 +74,7 @@ The application itself lives one level up in the repository root (`index.html`, 
 
 ### Screenshots
 
-| Figure | File | What it shows |
-|---|---|---|
-| 0 | `figures/00-landing.png` | Landing page and sign-in gate |
-| 1 | `figures/01-circuit-scope.png` | Schematic with net labels and the live oscilloscope |
-| 2 | `figures/02-pcb-routed.png` | Minimal board (90 × 60 mm) after autorouting, DRC clean |
-| 3 | `figures/03-firmware-editor.png` | Generated Arduino/ESP32 sketch and the compile profile |
-| 4 | `figures/04-data-scope.png` | Eight-channel scope, V/I/P telemetry and the serial console |
-| 5 | `figures/05-fabrication-gerber.png` | Gerber/Excellon set, BOM and the 1:1 SVG preview |
-| 6 | `figures/06-catalog.png` | 275-component catalogue with 66 vendors |
-| 7 | `figures/07-network.png` | Virtual router, DHCP, HTTP server and network events |
-| 8 | `figures/08-robot-3d.png` | 3D robot built from the board's netlist |
-| 9 | `figures/09-robot-running.png` | Robot in motion, sensors and scope live |
-| 10 | `figures/10-pcb-robot-board.png` | 200 × 140 mm, 20-component robot board after routing |
-| 11 | `figures/11-board-3d.png` | The same board extruded in 3D with its components |
+Figures 0–11 are embedded at the top of this file; their PNGs live in `figures/` and `ARTICLE.md` uses the same relative paths, so both render on GitHub without changes.
 
 All screenshots were taken from this build (December 2026) at 1478 × 900 CSS pixels, except the landing and 3D board images, which are the project's own promotional captures at 1536 × 1024 and 1584 × 905.
 
@@ -84,20 +125,7 @@ A aplicação em si fica um nível acima, na raiz do repositório (`index.html`,
 
 ### Capturas de tela
 
-| Figura | Arquivo | O que mostra |
-|---|---|---|
-| 0 | `figures/00-landing.png` | Vitrine inicial e tela de entrada |
-| 1 | `figures/01-circuit-scope.png` | Esquema com etiquetas de rede e osciloscópio ao vivo |
-| 2 | `figures/02-pcb-routed.png` | Placa mínima (90 × 60 mm) roteada, DRC limpo |
-| 3 | `figures/03-firmware-editor.png` | Sketch Arduino/ESP32 gerado e o perfil de compilação |
-| 4 | `figures/04-data-scope.png` | Osciloscópio de 8 canais, telemetria V/I/P e console serial |
-| 5 | `figures/05-fabrication-gerber.png` | Gerber/Excellon, lista de materiais e pré-visualização 1:1 |
-| 6 | `figures/06-catalog.png` | Catálogo com 275 componentes e 66 fornecedores |
-| 7 | `figures/07-network.png` | Roteador virtual, DHCP, servidor HTTP e eventos de rede |
-| 8 | `figures/08-robot-3d.png` | Robô 3D montado a partir da netlist da placa |
-| 9 | `figures/09-robot-running.png` | Robô em movimento, sensores e osciloscópio ao vivo |
-| 10 | `figures/10-pcb-robot-board.png` | Placa de robô de 200 × 140 mm com 20 componentes, roteada |
-| 11 | `figures/11-board-3d.png` | A mesma placa em 3D, com os componentes posicionados |
+As figuras 0–11 estão embutidas no topo deste arquivo; os PNGs ficam em `figures/` e o `ARTICLE.md` usa os mesmos caminhos relativos, então os dois renderizam no GitHub sem ajustes.
 
 Todas as capturas foram feitas desta versão (dezembro de 2026) a 1478 × 900 pixels CSS, exceto a vitrine e a placa 3D, que são imagens promocionais do próprio projeto (1536 × 1024 e 1584 × 905).
 
